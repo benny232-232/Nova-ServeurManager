@@ -95,15 +95,91 @@ for helper in nova-ctl nova-power nova-dnf nova-backup-discord nova-restore-disc
   fi
 done
 
+step "Moteur musical (nova-music)"
+MUSIC_ENGINE_DIR="$INSTALL_DIR/music-engine"
+MUSIC_ENV_FILE="/etc/nova/music.env"
+MUSIC_DATA_DIR="/var/lib/nova/music"
+install -d -m 0755 -o root -g root "$MUSIC_ENGINE_DIR"
+if [[ -f "$PROJECT_DIR/music-engine/nova_music_engine.py" ]]; then
+  install -o root -g root -m 0644 "$PROJECT_DIR/music-engine/nova_music_engine.py" "$MUSIC_ENGINE_DIR/nova_music_engine.py"
+  echo "Moteur musical mis à jour."
+else
+  echo "Avertissement : music-engine/nova_music_engine.py absent de l'archive." >&2
+fi
+install -d -m 0700 -o "$SERVICE_USER" -g "$SERVICE_GROUP" "$MUSIC_DATA_DIR"
+chown -R "$SERVICE_USER:$SERVICE_GROUP" "$MUSIC_DATA_DIR"
+# Assure la configuration du moteur (jeton partagé) sans écraser une configuration existante.
+MUSIC_ROOT="$(grep -E '^NOVA_MUSIC_ROOT=' /etc/nova/nova.env 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d '[:space:]' || true)"
+MUSIC_ROOT="${MUSIC_ROOT:-/home/nova-admin/Musique}"
+MUSIC_TOKEN=""
+if [[ -f "$MUSIC_ENV_FILE" ]]; then
+  MUSIC_TOKEN="$(grep -E '^NOVA_MUSIC_ENGINE_TOKEN=' "$MUSIC_ENV_FILE" 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d '[:space:]' || true)"
+fi
+if [[ ! -f "$MUSIC_ENV_FILE" || -z "$MUSIC_TOKEN" ]]; then
+  MUSIC_TOKEN="$(openssl rand -hex 32)"
+  umask 027
+  cat > "$MUSIC_ENV_FILE" <<EOF
+# NOVA Server Manager - moteur musical (créé par update.sh ; 0640 root:nova)
+NOVA_MUSIC_HOST=127.0.0.1
+NOVA_MUSIC_ENGINE_PORT=8787
+NOVA_MUSIC_ROOT=$MUSIC_ROOT
+NOVA_MUSIC_DATA_DIR=$MUSIC_DATA_DIR
+NOVA_MUSIC_ENGINE_TOKEN=$MUSIC_TOKEN
+NOVA_MUSIC_OUTPUT=auto
+NOVA_MUSIC_FFMPEG=$(command -v ffmpeg 2>/dev/null || echo /usr/bin/ffmpeg)
+NOVA_MUSIC_FFPROBE=$(command -v ffprobe 2>/dev/null || echo /usr/bin/ffprobe)
+EOF
+  umask 022
+  echo "$MUSIC_ENV_FILE créé."
+fi
+chown root:"$SERVICE_GROUP" "$MUSIC_ENV_FILE"
+chmod 0640 "$MUSIC_ENV_FILE"
+set_music_env() {
+  local key="$1" value="$2" file="/etc/nova/nova.env"
+  if grep -q "^${key}=" "$file"; then
+    sed -i "s|^${key}=.*|${key}=${value}|" "$file"
+  else
+    printf '%s=%s\n' "$key" "$value" >> "$file"
+  fi
+}
+set_music_env NOVA_MUSIC_ENABLED true
+set_music_env NOVA_MUSIC_ROOT "$MUSIC_ROOT"
+set_music_env NOVA_MUSIC_ENGINE_URL "http://127.0.0.1:8787"
+set_music_env NOVA_MUSIC_ENGINE_TOKEN "$MUSIC_TOKEN"
+set_music_env NOVA_MUSIC_UPLOAD_MAX_MB 256
+if [[ ! -d "$MUSIC_ROOT" ]]; then
+  install -d -m 0750 -o "$SERVICE_USER" -g "$SERVICE_GROUP" "$MUSIC_ROOT"
+fi
+if command -v setfacl >/dev/null 2>&1 && [[ -d "$MUSIC_ROOT" ]]; then
+  PARENT="$MUSIC_ROOT"
+  while [[ "$PARENT" != "/" ]]; do
+    PARENT="$(dirname "$PARENT")"
+    setfacl -m "u:$SERVICE_USER:--x" "$PARENT" 2>/dev/null || true
+  done
+  setfacl -R -m "u:$SERVICE_USER:rwX" "$MUSIC_ROOT" 2>/dev/null || true
+  setfacl -R -d -m "u:$SERVICE_USER:rwX" "$MUSIC_ROOT" 2>/dev/null || true
+fi
+
 step "Service systemd"
 if [[ -f "$PROJECT_DIR/scripts/nova.service" && -x "$INSTALL_DIR/bin/nova-server" ]]; then
   install -o root -g root -m 0644 "$PROJECT_DIR/scripts/nova.service" /etc/systemd/system/nova.service
 else
   echo "Unité systemd existante conservée (binaire Rust absent ou archive incomplète)."
 fi
+if [[ -f "$PROJECT_DIR/scripts/nova-music.service" ]]; then
+  install -o root -g root -m 0644 "$PROJECT_DIR/scripts/nova-music.service" /etc/systemd/system/nova-music.service
+fi
 if [[ -d /run/systemd/system ]]; then
   systemctl daemon-reload
   if [[ "$RESTART" -eq 1 ]]; then
+    if [[ -f "$MUSIC_ENGINE_DIR/nova_music_engine.py" ]]; then
+      systemctl enable nova-music.service >/dev/null 2>&1 || true
+      if systemctl restart nova-music.service && sleep 1 && systemctl is-active --quiet nova-music.service; then
+        echo "nova-music.service redémarré et actif."
+      else
+        echo "Avertissement : nova-music.service n'est pas actif. Consultez : journalctl -u nova-music.service -n 50 --no-pager" >&2
+      fi
+    fi
     systemctl restart nova.service
     sleep 2
     if systemctl is-active --quiet nova.service; then
@@ -128,6 +204,14 @@ if command -v curl >/dev/null 2>&1 && [[ "$RESTART" -eq 1 ]]; then
     echo "API NOVA joignable sur le port ${PORT}."
   else
     echo "Avertissement : /api/health ne répond pas encore (démarrage en cours ?)." >&2
+  fi
+  MUSIC_PORT="$(grep -E '^NOVA_MUSIC_ENGINE_PORT=' /etc/nova/music.env 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d '[:space:]' || true)"
+  MUSIC_PORT="${MUSIC_PORT:-8787}"
+  MUSIC_TOKEN="$(grep -E '^NOVA_MUSIC_ENGINE_TOKEN=' /etc/nova/music.env 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d '[:space:]' || true)"
+  if curl -fsS --max-time 5 -H "X-Music-Token: ${MUSIC_TOKEN}" "http://127.0.0.1:${MUSIC_PORT}/health" >/dev/null 2>&1; then
+    echo "Moteur musical joignable sur 127.0.0.1:${MUSIC_PORT}."
+  else
+    echo "Avertissement : le moteur musical ne répond pas sur 127.0.0.1:${MUSIC_PORT} (journalctl -u nova-music -n 50)." >&2
   fi
 fi
 

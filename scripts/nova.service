@@ -1,6 +1,6 @@
 [Unit]
 Description=NOVA Server Manager (backend Rust Axum + interface Web + WebSocket)
-Documentation=https://github.com/benny232-232/ferdora-APP-serveur
+Documentation=https://github.com/benny232-232/Nova-ServeurManager
 After=network-online.target
 Wants=network-online.target
 

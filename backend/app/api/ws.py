@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import asyncio
+import json
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+import httpx
+from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 
+from app.api.music import engine_status
 from app.core.config import get_settings
 from app.core.permissions import has_permission
 from app.core.security import SESSION_COOKIE, AuthContext, origin_is_allowed, resolve_session
@@ -66,6 +69,48 @@ async def ws_events(websocket: WebSocket) -> None:
         pass
     finally:
         await hub.disconnect(websocket)
+
+
+@router.websocket("/api/ws/music")
+async def ws_music(websocket: WebSocket) -> None:
+    """Statut du lecteur musical en temps réel (état, position, file, volume)."""
+    ctx = await _ws_authenticate(websocket, "music.view")
+    if ctx is None:
+        return
+    settings = get_settings()
+    if not settings.music_enabled:
+        await websocket.close(code=4404)
+        return
+    await websocket.accept()
+    last_payload: str | None = None
+    unavailable = False
+    try:
+        while True:
+            playing = False
+            try:
+                status = await engine_status()
+                playing = status.get("state") == "playing"
+                payload = json.dumps(status, sort_keys=True, ensure_ascii=False)
+                if payload != last_payload:
+                    await websocket.send_json({"type": "music.status", "data": status})
+                    last_payload = payload
+                unavailable = False
+            except (HTTPException, httpx.HTTPError):
+                if not unavailable:
+                    await websocket.send_json({"type": "music.error", "detail": "Moteur musical indisponible."})
+                    unavailable = True
+                    last_payload = None
+            timeout = 0.5 if playing else 2.0
+            try:
+                message = await asyncio.wait_for(websocket.receive_text(), timeout=timeout)
+                if message == "ping":
+                    await websocket.send_json({"type": "pong"})
+            except asyncio.TimeoutError:
+                pass
+    except WebSocketDisconnect:
+        pass
+    except Exception:
+        pass
 
 
 @router.websocket("/api/ws/terminal/{session_id}")

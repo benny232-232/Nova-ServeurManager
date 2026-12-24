@@ -25,6 +25,7 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         "minecraft.files.view",
         "terminal.view",  # voit la page, mais ne peut pas ouvrir de session
         "ai.view",
+        "music.view",
     },
     "operator": {
         "terminal.use",
@@ -41,6 +42,7 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
         "power.manage",
         "notifications.manage",
         "ai.use",
+        "music.manage",
     },
     "admin": {
         "users.manage",

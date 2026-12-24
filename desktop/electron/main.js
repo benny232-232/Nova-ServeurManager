@@ -27,6 +27,10 @@ const https = require('https');
 const { autoUpdater } = require('electron-updater');
 const sshTunnel = require('./ssh-tunnel');
 
+// Dépôt GitHub qui publie les versions de l'application (releases + latest.yml).
+const UPDATE_OWNER = 'benny232-232';
+const UPDATE_REPO = 'Nova-ServeurManager';
+
 // HTTP/2 désactivé : derrière le tunnel SSH, le serveur (axum/hyper) reçoit l'autorité
 // en pseudo-en-tête :authority, sans en-tête Host, et refuse alors l'origine en 403.
 app.commandLine.appendSwitch('disable-http2');
@@ -164,6 +168,33 @@ function normalizeUpdateUrl(raw) {
   } catch {
     return null;
   }
+}
+
+function normalizeUpdateRepo(raw) {
+  if (typeof raw !== 'string') return null;
+  const match = raw.trim().match(/^([A-Za-z0-9_.-]{1,100})\/([A-Za-z0-9_.-]{1,100})$/);
+  return match ? { owner: match[1], repo: match[2] } : null;
+}
+
+/** Source de mise à jour GitHub (provider natif d'electron-updater). */
+function updateToken() {
+  return String(appSettings.updateToken || process.env.NOVA_UPDATE_TOKEN || '').trim();
+}
+
+function githubFeed() {
+  const override = normalizeUpdateRepo(process.env.NOVA_UPDATE_REPO);
+  return {
+    provider: 'github',
+    owner: override ? override.owner : UPDATE_OWNER,
+    repo: override ? override.repo : UPDATE_REPO,
+    private: Boolean(updateToken()),
+  };
+}
+
+/** Dépôt privé : le jeton est envoyé dans l'en-tête Authorization (jamais journalisé). */
+function applyUpdateToken() {
+  const token = updateToken();
+  autoUpdater.requestHeaders = token ? { Authorization: `token ${token}` } : {};
 }
 
 function friendlyNetworkError(error) {
@@ -705,6 +736,8 @@ function createWindow() {
             },
           },
           { type: 'separator' },
+          { label: 'Rechercher des mises à jour…', click: () => runManualUpdateCheck() },
+          { type: 'separator' },
           { label: 'Quitter', role: 'quit' },
         ],
       },
@@ -780,9 +813,26 @@ function setupUpdaterEvents() {
   autoUpdater.on('error', (error) => sendUpdateStatus({ status: 'error', message: String((error && error.message) || error) }));
 }
 
+async function runManualUpdateCheck() {
+  const result = await checkForUpdates();
+  const feed = resolveUpdateFeed();
+  const source = feed.provider === 'github' ? `GitHub ${feed.owner}/${feed.repo}` : feed.url;
+  try {
+    await dialog.showMessageBox(mainWindow, {
+      type: result.ok ? 'info' : 'warning',
+      title: 'Mises à jour',
+      message: result.ok ? 'Recherche de mise à jour lancée.' : 'Recherche impossible.',
+      detail: `${result.message}\n\nSource : ${source}\nVersion installée : ${app.getVersion()}`,
+      buttons: ['OK'],
+    });
+  } catch {
+    // dialogue indisponible
+  }
+}
+
 function resolveUpdateFeed() {
   const configured = normalizeUpdateUrl(appSettings.updateUrl || process.env.NOVA_UPDATE_URL || '');
-  return configured;
+  return configured ? { provider: 'generic', url: configured } : githubFeed();
 }
 
 async function checkForUpdates() {
@@ -793,11 +843,12 @@ async function checkForUpdates() {
   if (!feed) {
     return {
       ok: false,
-      message: 'Aucune source de mise à jour configurée. Définissez NOVA_UPDATE_URL (HTTPS) ou renseignez updateUrl dans settings.json.',
+      message: 'Aucune source de mise à jour configurée. Définissez NOVA_UPDATE_URL (HTTPS), NOVA_UPDATE_REPO (owner/depot) ou updateUrl dans settings.json.',
     };
   }
   try {
-    autoUpdater.setFeedURL({ provider: 'generic', url: feed });
+    applyUpdateToken();
+    autoUpdater.setFeedURL(feed);
     await autoUpdater.checkForUpdates();
     return { ok: true, message: 'Recherche de mise à jour lancée. Vous serez averti si une nouvelle version est disponible.' };
   } catch (error) {
@@ -811,7 +862,8 @@ function silentUpdateCheck() {
   if (!feed) return;
   setTimeout(async () => {
     try {
-      autoUpdater.setFeedURL({ provider: 'generic', url: feed });
+      applyUpdateToken();
+      autoUpdater.setFeedURL(feed);
       await autoUpdater.checkForUpdates();
     } catch {
       // échec silencieux au démarrage

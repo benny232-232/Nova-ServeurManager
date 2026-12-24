@@ -1,0 +1,33 @@
+[Unit]
+Description=NOVA Server Manager - moteur musical (lecture audio sans interface)
+Documentation=file:/opt/nova/music-engine/nova_music_engine.py
+After=network.target sound.target
+Wants=network.target
+
+[Service]
+Type=simple
+User=nova
+Group=nova
+SupplementaryGroups=audio
+WorkingDirectory=/opt/nova/music-engine
+EnvironmentFile=/etc/nova/music.env
+ExecStart=/opt/nova/venv/bin/python /opt/nova/music-engine/nova_music_engine.py
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+UMask=0027
+
+# Durcissement : le moteur lit /home/<utilisateur>/Musique (via ACL) et écrit dans /var/lib/nova/music.
+# Pas de ProtectHome/ProtectSystem strict ici : le dossier musical est dans /home et ffmpeg
+# doit accéder aux périphériques audio.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+RestrictSUIDSGID=true
+LockPersonality=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

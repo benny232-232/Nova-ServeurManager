@@ -114,6 +114,13 @@ class Settings(BaseSettings):
     ai_project_import_max_mb: int = 200
     ai_training_history_limit: int = 30
 
+    # --- Musique ---
+    music_enabled: bool = True
+    music_root: Path = Path("/home/nova-admin/Musique")
+    music_engine_url: str = "http://127.0.0.1:8787"
+    music_engine_token: str = ""
+    music_upload_max_mb: int = 256
+
     # --- Commandes privilégiées (helpers root installés par install.sh) ---
     use_sudo: bool = True
     helper_dir: str = "/usr/local/sbin"

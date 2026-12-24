@@ -52,6 +52,7 @@ fn role_direct_permissions(role: &str) -> &'static [&'static str] {
             "terminal.view",
             "ai.view",
             "ai.chat",
+            "music.view",
         ],
         "operator" => &[
             "terminal.use",
@@ -68,6 +69,7 @@ fn role_direct_permissions(role: &str) -> &'static [&'static str] {
             "notifications.manage",
             "ai.use",
             "ai.build",
+            "music.manage",
         ],
         "admin" => &["users.manage", "audit.view", "settings.manage", "ai.manage"],
         _ => &[],

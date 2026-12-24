@@ -117,6 +117,7 @@ rm_path() {
   case "$path" in
     "$INSTALL_DIR"|"$CONFIG_DIR"|"$DATA_DIR"|"$RUN_DIR"|"$DEPLOY_DIR") ;;
     "$PAM_FILE"|/etc/logrotate.d/nova|/tmp/nova-cargo-build.log) ;;
+    /etc/nova/music.env|/var/lib/nova/music) ;;
     /etc/systemd/system/nova*.service|/etc/systemd/system/nova*.service.d) ;;
     /usr/local/sbin/nova-*) ;;
     /etc/sudoers.d/nova*) ;;
@@ -188,6 +189,8 @@ MC_DIR="$(env_get NOVA_MINECRAFT_DIR)"
 DISCORD_DIR="$(env_get NOVA_DISCORD_DIR)"
 TERM_CWD="$(env_get NOVA_TERMINAL_CWD)"
 AI_DIR="$(env_get NOVA_AI_DIR)"
+MUSIC_DIR="$(env_get NOVA_MUSIC_ROOT)"
+[[ -n "$MUSIC_DIR" ]] || MUSIC_DIR="/home/nova-admin/Musique"
 FILE_ROOTS="$(env_get NOVA_FILE_ROOTS_RAW)"
 
 # --------------------------------------------------------------------------- 1. Inventaire
@@ -236,6 +239,7 @@ if command -v getfacl >/dev/null 2>&1; then
   add_acl_target "$MC_DIR"
   add_acl_target "/home/nova-admin/minecraft/celestech"
   add_acl_target "$AI_DIR"
+  add_acl_target "$MUSIC_DIR"
   add_acl_target "/home/nova-admin/nova"
   add_acl_target "$DISCORD_DIR"
   add_acl_target "$TERM_CWD"
@@ -420,6 +424,16 @@ step "Fichier PAM et socket"
 rm_path "$PAM_FILE"
 rm_path "$RUN_DIR"
 
+step "Configuration du moteur musical"
+# La configuration du moteur est retirée ; les fichiers musicaux de l'utilisateur ne sont jamais supprimés.
+if [[ "$PURGE" -eq 1 ]]; then
+  rm_path /var/lib/nova/music
+else
+  skip "données du moteur conservées : /var/lib/nova/music (file d'attente, cache métadonnées)"
+fi
+rm_path /etc/nova/music.env
+info "fichiers musicaux conservés : $MUSIC_DIR (jamais supprimés par ce script)"
+
 # --------------------------------------------------------------------------- 6. ACL
 step "Retrait des ACL u:$SERVICE_USER"
 if [[ ${#ACL_TARGETS[@]} -eq 0 ]]; then
@@ -434,6 +448,7 @@ else
     RECURSIVE=0
     [[ -n "$MC_DIR" && "$d" == "$MC_DIR" ]] && RECURSIVE=1
     [[ -n "$AI_DIR" && "$d" == "$AI_DIR" ]] && RECURSIVE=1
+    [[ -n "$MUSIC_DIR" && "$d" == "$MUSIC_DIR" ]] && RECURSIVE=1
     [[ "$d" == "/home/nova-admin/minecraft/celestech" ]] && RECURSIVE=1
     [[ -n "$DISCORD_DIR" && "$d" == "$DISCORD_DIR" ]] && RECURSIVE=1
     if [[ "$RECURSIVE" -eq 1 ]]; then

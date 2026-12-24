@@ -26,9 +26,11 @@ Services systemd, terminal réel, console Minecraft, bot Discord, tunnel Playit,
 
 - [Fonctionnalités](#fonctionnalités)
 - [Architecture](#architecture)
+- [Installation depuis GitHub](#installation-depuis-github)
 - [Installation sur Fedora Server](#installation-sur-fedora-server)
 - [Application Windows](#application-windows)
 - [Application Linux](#application-linux)
+- [Musique](#musique)
 - [NOVA AI Studio (en cours de fabrication)](#nova-ai-studio-en-cours-de-fabrication)
 - [Développement local](#développement-local)
 - [Tests](#tests)
@@ -46,6 +48,7 @@ Services systemd, terminal réel, console Minecraft, bot Discord, tunnel Playit,
 | **Services systemd** | Liste, recherche, détail (PID, uptime, mémoire, fragment), démarrage / arrêt / redémarrage **limités aux unités autorisées**, journaux en direct. |
 | **Terminal** | Vrai terminal PTY (bash, sh, zsh, fish) multi-onglets, redimensionnement, historique, plein écran, aux rôles autorisés. |
 | **Minecraft** | État du serveur, console RCON réelle, commandes rapides, édition de `server.properties`, fichiers, journaux, actions systemd. |
+| **Musique** | Bibliothèque audio du serveur, file d'attente persistante, lecture continue par un service dédié même interface fermée, import de fichiers. |
 | **Discord** | État du bot, journaux, redémarrage, sauvegarde / restauration **sans jamais lire ni copier `.env` ou les jetons**. |
 | **Playit** | État du tunnel, adresse publique, journaux, actions systemd. |
 | **Monitoring** | Graphiques temps réel et historiques, processus, températures, réseau, seuils d'alerte RAM / disque. |
@@ -111,14 +114,51 @@ nova/
 │   ├── app/                 # API, IA, sécurité, services, terminal
 │   └── tests/               # Tests pytest
 ├── frontend/                # React 18 + TypeScript + Tailwind + Vite
-│   └── src/                 # 15 pages réelles, composants, thèmes, i18n
-├── desktop/                 # Application Windows Electron (installateur NSIS x64)
+│   └── src/                 # 16 pages réelles, composants, thèmes, i18n
+├── desktop/                 # Application Electron (Windows NSIS, Linux AppImage / deb)
+├── music-engine/            # Moteur audio autonome (nova-music.service, FFmpeg)
 ├── broker/                  # Démon root nova-broker (PAM, socket SO_PEERCRED)
 ├── scripts/                 # install.sh, update.sh, uninstall.sh, nova.service, helpers root
+├── .github/workflows/       # Release : installateur Windows + paquets Linux
+├── installer-nova-github.sh  # Installation directe depuis GitHub (serveur)
+├── installer-nova-github.bat # Installation directe depuis GitHub (Windows)
 ├── docs/                    # Installation, Windows, sécurité, IA, NEON
 ├── .env.example             # Toutes les variables NOVA_*
 └── README.md
 ```
+
+---
+
+## Installation depuis GitHub
+
+Deux programmes installent NOVA directement depuis les releases GitHub, sans cloner le dépôt :
+
+| Système | Programme | Ce qu'il fait |
+| --- | --- | --- |
+| **Fedora Server** | `installer-nova-github.sh` | Télécharge la dernière release (ou `main`), vérifie l'archive, puis lance `scripts/install.sh`. |
+| **Windows** | `installer-nova-github.bat` | Télécharge l'installateur `NOVA-Server-Manager-Setup-*.exe` de la dernière release et le lance. |
+
+```bash
+# Fedora Server (les options de install.sh sont transmises : --admin-user, --with-ai...)
+curl -fsSL -o installer-nova-github.sh \
+  https://raw.githubusercontent.com/benny232-232/Nova-ServeurManager/main/installer-nova-github.sh
+chmod +x installer-nova-github.sh
+sudo ./installer-nova-github.sh --admin-user nova-admin
+
+# Voir la version disponible sans rien installer
+./installer-nova-github.sh --check
+```
+
+```bat
+:: Windows : double-cliquez sur installer-nova-github.bat
+:: ou en ligne de commande :
+installer-nova-github.bat -Check
+installer-nova-github.bat -Ref v1.1.0
+```
+
+- **Dépôt privé** : exportez `GITHUB_TOKEN` (jeton en lecture seule, portée « Contents: read ») avant de lancer le programme.
+- Options Linux : `--repo owner/depot`, `--ref <tag|branche>`, `--keep`, `-h`. Options Windows : `-Repo`, `-Ref`, `-Check`.
+- La configuration existante (/etc/nova) et les données (/var/lib/nova) sont conservées.
 
 ---
 
@@ -149,6 +189,11 @@ sudo ./scripts/install.sh --admin-user nova-admin
 
 ```bash
 sudo ./scripts/update.sh                # code + dépendances + helpers, configuration conservée
+sudo ./scripts/update-github.sh         # même mise à jour, téléchargée depuis GitHub (release latest)
+sudo ./scripts/update-github.sh --check # compare seulement la version locale et celle de GitHub
+
+# Dépôt privé : exportez un jeton GitHub en lecture seule avant la mise à jour
+export GITHUB_TOKEN=ghp_...   # portée « Contents: read » ; jamais affiché par le script
 sudo ./scripts/uninstall.sh --dry-run   # affiche ce qui serait supprimé, ne modifie rien
 sudo ./scripts/uninstall.sh             # retire service, code, helpers, sudoers, ACL ; garde les données
 sudo ./scripts/uninstall.sh --purge     # suppression totale (données, configuration, compte nova)
@@ -178,7 +223,7 @@ npm run dist:win        # génère release\NOVA-Server-Manager-Setup-1.0.0.exe (
 Sans droits administrateur : double-cliquez sur **`construire-installateur.bat`** à la racine. Pour lancer l'application : **`installer-nova.bat`** (installe Node.js 20 portable si besoin), puis **`lancer-nova.bat`** aux lancements suivants.
 
 - Premier lancement : écran local **« Connexion au serveur »** avec les onglets **Connexion SSH** (adresse `192.0.2.10`, port `22`, utilisateur `nova-admin`) et **Adresse HTTPS / HTTP**. Ces valeurs sont des exemples : remplacez-les par celles de votre serveur.
-- Démarrage automatique avec Windows, notifications système, plein écran F11, mises à jour automatiques via `electron-updater` (`NOVA_UPDATE_URL`).
+- Démarrage automatique avec Windows, notifications système, plein écran F11, mises à jour automatiques via `electron-updater` depuis les releases GitHub du dépôt (menu **Fichier → Rechercher des mises à jour…**).
 - L'installateur n'est pas signé par défaut : SmartScreen peut afficher un avertissement au premier lancement.
 
 ---
@@ -205,6 +250,21 @@ sudo dpkg -i desktop/release/nova-desktop_*_amd64.deb
 - La construction Linux **doit** se faire sur Linux : les outils AppImage et `dpkg` n'existent pas sur Windows. Sur Windows, seul l'installateur `.exe` est possible.
 - L'application se connecte au serveur de la même façon : SSH (tunnel chiffré) ou adresse HTTPS / HTTP.
 - Sans application de bureau, l'interface reste accessible dans le navigateur : c'est le mode d'accès par défaut du serveur, voir [Installation](#installation-sur-fedora-server).
+
+---
+
+## Musique
+
+L'onglet **Musique** lit les fichiers audio du serveur, avec une file d'attente persistante et une lecture qui continue quand l'interface est fermée. Guide complet : [docs/MUSIQUE.md](docs/MUSIQUE.md).
+
+```bash
+sudo ./scripts/install.sh --music-dir /srv/musique   # défaut : /home/nova-admin/Musique
+```
+
+- **Moteur autonome** `nova-music.service` (Python + FFmpeg) : écoute **127.0.0.1:8787** seulement, jeton partagé `NOVA_MUSIC_ENGINE_TOKEN`.
+- **Backend** : relaie `/api/music/*` après authentification, CSRF et permissions. `music.view` lit, `music.manage` agit (file, lecture, import).
+- **Sortie audio** : carte son du serveur si elle existe, sinon décodage vers une sortie nulle (l'état et la progression restent réels).
+- **Installation** : `install.sh` ajoute ffmpeg/ffprobe, l'ACL du dossier musical et active le service. `uninstall.sh` ne supprime jamais vos fichiers audio.
 
 ---
 
@@ -279,6 +339,9 @@ cd frontend && npx tsc --noEmit && npm run build
 # Broker : 43 tests avec doubles
 python3 -m pytest broker/tests
 
+# Moteur musical : tests de fumée (sans ffmpeg)
+python3 music-engine/test_engine.py
+
 # Backend Rust : compilation + test de fumée HTTP/WebSocket
 cd rust && cargo build --release --locked
 python ../rust/tests/smoke_rust.py http://127.0.0.1:18080
@@ -310,6 +373,7 @@ Les tests utilisent des adaptateurs simulés pour systemd et DNF, et de **vrais*
 | [docs/INSTALL_FEDORA.md](docs/INSTALL_FEDORA.md) | Installation, TLS / Tailscale, firewalld, SELinux, service, dépannage |
 | [docs/WINDOWS.md](docs/WINDOWS.md) | Installateur `.exe`, connexion SSH ou directe, mises à jour automatiques |
 | [docs/AI_STUDIO.md](docs/AI_STUDIO.md) | Guide complet de NOVA AI Studio |
+| [docs/MUSIQUE.md](docs/MUSIQUE.md) | Module Musique : moteur, service, API, dépannage |
 | [docs/LOCAL-AI.md](docs/LOCAL-AI.md) | IA locale Ollama |
 | [docs/SECURITY.md](docs/SECURITY.md) | Modèle de menaces, permissions, helpers, secrets |
 | [docs/NEON-DESIGN.md](docs/NEON-DESIGN.md) | Thème NEON, palette et composants |

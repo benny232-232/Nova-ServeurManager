@@ -28,6 +28,8 @@ const AiStudioPage = lazy(() => import('./pages/AiStudioPage'));
 // Mon IA locale (moteur Ollama) est aussi chargée à la demande.
 const AiLocalPage = lazy(() => import('./pages/AiLocalPage'));
 const AgentPage = lazy(() => import('./pages/AgentPage'));
+// Le module Musique est chargé à la demande.
+const MusicPage = lazy(() => import('./pages/MusicPage'));
 
 function FullScreenLoader() {
   return (
@@ -95,6 +97,14 @@ export default function App() {
                         <AgentPage />
                       </Suspense>
                     </AlphaGate>
+                  }
+                />
+                <Route
+                  path="/music"
+                  element={
+                    <Suspense fallback={<FullScreenLoader />}>
+                      <MusicPage />
+                    </Suspense>
                   }
                 />
                 <Route path="/monitoring" element={<MonitoringPage />} />

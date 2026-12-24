@@ -12,7 +12,8 @@
     "dist:win": "electron-builder --win nsis --x64",
     "dist:portable": "electron-builder --win portable --x64",
     "dist:linux": "electron-builder --linux AppImage deb --x64",
-    "pack": "electron-builder --dir"
+    "pack": "electron-builder --dir",
+    "release": "electron-builder --win nsis --x64 --publish always"
   },
   "dependencies": {
     "electron-updater": "^6.3.9",
@@ -24,6 +25,13 @@
   },
   "build": {
     "appId": "com.nova.servermanager",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "benny232-232",
+        "repo": "Nova-ServeurManager"
+      }
+    ],
     "productName": "NOVA Server Manager",
     "copyright": "NOVA Server Manager",
     "directories": {

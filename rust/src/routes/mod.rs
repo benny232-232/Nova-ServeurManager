@@ -6,6 +6,7 @@ pub mod backups;
 pub mod files;
 pub mod minecraft;
 pub mod monitoring;
+pub mod music;
 pub mod network;
 pub mod notifications;
 pub mod power;
@@ -43,6 +44,7 @@ pub fn build_router(state: SharedState) -> Router {
         .merge(notifications::router())
         .merge(files::router())
         .merge(minecraft::router())
+        .merge(music::router())
         .merge(backups::router())
         .merge(network::router())
         .merge(updates::router())

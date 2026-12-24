@@ -40,6 +40,14 @@ BROKER_READY=0
 # Moteur IA local (phase 3) : Ollama, installé seulement avec --with-ai.
 WITH_AI=0
 AI_READY=0
+# Module Musique : moteur audio autonome (service systemd séparé, ffmpeg).
+MUSIC_DIR="${NOVA_MUSIC_ROOT:-/home/nova-admin/Musique}"
+MUSIC_ENGINE_DIR="$INSTALL_DIR/music-engine"
+MUSIC_ENV_FILE="$CONFIG_DIR/music.env"
+MUSIC_UNIT_PATH="/etc/systemd/system/nova-music.service"
+MUSIC_DATA_DIR="$DATA_DIR/music"
+MUSIC_PORT="${NOVA_MUSIC_ENGINE_PORT:-8787}"
+MUSIC_READY=0
 
 ADMIN_USER="${NOVA_ADMIN_USERNAME:-admin}"
 PORT="${NOVA_PORT:-8443}"
@@ -72,6 +80,7 @@ Options :
   --terminal-runas <nom>   Ouvrir le terminal sous cet utilisateur Linux (ex. nova-admin)
                            au lieu de l'utilisateur système nova (droits de cet utilisateur)
   --ai-dir <chemin>        Dossier des projets NOVA AI Studio (défaut : /var/lib/nova/ai)
+  --music-dir <chemin>     Dossier musical autorisé (défaut : /home/nova-admin/Musique)
   --file-roots <chemins>   Dossiers autorisés du gestionnaire de fichiers, séparés par ":"
   --managed-units <liste>  Unités systemd gérables, séparées par des virgules
   --reset-admin-password   Redéfinir le mot de passe du compte administrateur
@@ -112,6 +121,7 @@ while [[ $# -gt 0 ]]; do
     --terminal-cwd) TERMINAL_CWD="${2:?Valeur manquante}"; shift 2 ;;
     --terminal-runas) TERMINAL_RUNAS_USER="${2:?Valeur manquante}"; shift 2 ;;
     --ai-dir) AI_DIR="${2:?Valeur manquante}"; shift 2 ;;
+    --music-dir) MUSIC_DIR="${2:?Valeur manquante}"; shift 2 ;;
     --file-roots) FILE_ROOTS="${2:?Valeur manquante}"; shift 2 ;;
     --managed-units) MANAGED_UNITS="${2:?Valeur manquante}"; shift 2 ;;
     --reset-admin-password) FORCE_ADMIN_PASSWORD=1; shift ;;
@@ -141,6 +151,11 @@ if [[ -n "$AI_DIR" ]]; then
   [[ "$AI_DIR" =~ ^/[A-Za-z0-9._/-]+$ ]] || die "Chemin du dossier IA invalide : chemin absolu sans espace (ex. /home/nova-admin/nova)."
   [[ ! "$AI_DIR" =~ (^|/)\.\.(/|$) ]] || die "Le chemin du dossier IA ne doit pas contenir '..'."
 fi
+MUSIC_DIR="${MUSIC_DIR%/}"
+[[ -n "$MUSIC_DIR" && "$MUSIC_DIR" != "/" ]] || die "Choisissez un sous-dossier pour la musique (pas la racine /)."
+[[ "$MUSIC_DIR" == /* ]] || die "Le dossier musical doit être un chemin absolu (ex. /home/nova-admin/Musique)."
+[[ "$MUSIC_DIR" =~ ^/[A-Za-z0-9._/-]+$ ]] || die "Chemin du dossier musical invalide : chemin absolu sans espace (ex. /home/nova-admin/Musique)."
+[[ ! "$MUSIC_DIR" =~ (^|/)\.\.(/|$) ]] || die "Le chemin du dossier musical ne doit pas contenir '..'."
 [[ "$ADMIN_USER" =~ ^[A-Za-z0-9_.-]{3,32}$ ]] || die "Nom d'administrateur invalide (3 à 32 caractères : lettres, chiffres, . _ -)."
 # Option --broker-users : liste "nom" ou "nom:role" (admin|operator|viewer).
 if [[ -n "$BROKER_USERS" ]]; then
@@ -297,6 +312,28 @@ if [[ "$RUST_READY" -eq 0 ]]; then
   warn "Backend Rust indisponible : le service utilisera le backend Python FastAPI de repli."
 fi
 
+step "Moteur musical (ffmpeg + nova-music)"
+if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+  echo "ffmpeg/ffprobe absents : installation via dnf (ffmpeg-free, sinon ffmpeg RPM Fusion)…"
+  dnf install -y -q ffmpeg-free >/dev/null 2>&1 || dnf install -y -q ffmpeg >/dev/null 2>&1 || true
+fi
+if command -v ffmpeg >/dev/null 2>&1 && command -v ffprobe >/dev/null 2>&1; then
+  MUSIC_READY=1
+  echo "ffmpeg détecté : $(command -v ffmpeg)"
+else
+  warn "ffmpeg/ffprobe introuvables. Installez-les : sudo dnf install ffmpeg-free (ou ffmpeg via RPM Fusion), puis sudo systemctl restart nova-music.service."
+fi
+install -d -m 0755 -o root -g root "$MUSIC_ENGINE_DIR"
+if [[ -f "$PROJECT_DIR/music-engine/nova_music_engine.py" ]]; then
+  install -o root -g root -m 0644 "$PROJECT_DIR/music-engine/nova_music_engine.py" "$MUSIC_ENGINE_DIR/nova_music_engine.py"
+  echo "Moteur musical installé : $MUSIC_ENGINE_DIR/nova_music_engine.py"
+else
+  warn "music-engine/nova_music_engine.py absent de l'archive : moteur musical non installé."
+fi
+install -o root -g root -m 0644 "$PROJECT_DIR/scripts/nova-music.service" "$MUSIC_UNIT_PATH"
+install -d -m 0700 -o "$SERVICE_USER" -g "$SERVICE_GROUP" "$MUSIC_DATA_DIR"
+chown -R "$SERVICE_USER:$SERVICE_GROUP" "$MUSIC_DATA_DIR"
+
 # --------------------------------------------------------------------------- 4. TLS / certificat
 # Par défaut : HTTPS avec un certificat auto-signé (ou un certificat Tailscale/Let's Encrypt
 # existant). L'application Windows accepte ce certificat automatiquement : l'utilisateur
@@ -428,6 +465,13 @@ NOVA_AI_JOB_TIMEOUT_SECONDS=3600
 NOVA_AI_MAX_THREADS=2
 NOVA_AI_NICE=10
 
+# Module Musique (moteur séparé nova-music.service sur 127.0.0.1:$MUSIC_PORT)
+NOVA_MUSIC_ENABLED=true
+NOVA_MUSIC_ROOT=$MUSIC_DIR
+NOVA_MUSIC_ENGINE_URL=http://127.0.0.1:$MUSIC_PORT
+NOVA_MUSIC_ENGINE_TOKEN=__MUSIC_TOKEN__
+NOVA_MUSIC_UPLOAD_MAX_MB=256
+
 # Helpers privilégiés (sudoers limité)
 NOVA_USE_SUDO=true
 NOVA_HELPER_DIR=/usr/local/sbin
@@ -463,6 +507,50 @@ if [[ -n "$AI_DIR" ]]; then
   set_env NOVA_AI_DIR "$AI_DIR" "$ENV_FILE"
   echo "Dossier IA configuré : $AI_DIR (NOVA_AI_DIR dans $ENV_FILE)."
 fi
+
+# --------------------------------------------------------------------------- Moteur musical (nova-music)
+step "Configuration du moteur musical (/etc/nova/music.env)"
+# Jeton partagé backend <-> moteur : généré une fois, conservé entre les mises à jour.
+if [[ -f "$MUSIC_ENV_FILE" ]]; then
+  MUSIC_TOKEN="$(grep -E '^NOVA_MUSIC_ENGINE_TOKEN=' "$MUSIC_ENV_FILE" 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d '[:space:]' || true)"
+fi
+if [[ ! -f "$MUSIC_ENV_FILE" || -z "${MUSIC_TOKEN:-}" ]]; then
+  MUSIC_TOKEN="$(openssl rand -hex 32)"
+  umask 027
+  cat > "$MUSIC_ENV_FILE" <<EOF
+# NOVA Server Manager - moteur musical (généré par install.sh ; 0640 root:nova)
+NOVA_MUSIC_HOST=127.0.0.1
+NOVA_MUSIC_ENGINE_PORT=$MUSIC_PORT
+NOVA_MUSIC_ROOT=$MUSIC_DIR
+NOVA_MUSIC_DATA_DIR=$MUSIC_DATA_DIR
+NOVA_MUSIC_ENGINE_TOKEN=$MUSIC_TOKEN
+NOVA_MUSIC_OUTPUT=auto
+NOVA_MUSIC_FFMPEG=$(command -v ffmpeg 2>/dev/null || echo /usr/bin/ffmpeg)
+NOVA_MUSIC_FFPROBE=$(command -v ffprobe 2>/dev/null || echo /usr/bin/ffprobe)
+EOF
+  umask 022
+  echo "Fichier $MUSIC_ENV_FILE créé."
+else
+  set_env NOVA_MUSIC_ROOT "$MUSIC_DIR" "$MUSIC_ENV_FILE"
+  set_env NOVA_MUSIC_ENGINE_PORT "$MUSIC_PORT" "$MUSIC_ENV_FILE"
+  set_env NOVA_MUSIC_DATA_DIR "$MUSIC_DATA_DIR" "$MUSIC_ENV_FILE"
+  set_env NOVA_MUSIC_FFMPEG "$(command -v ffmpeg 2>/dev/null || echo /usr/bin/ffmpeg)" "$MUSIC_ENV_FILE"
+  set_env NOVA_MUSIC_FFPROBE "$(command -v ffprobe 2>/dev/null || echo /usr/bin/ffprobe)" "$MUSIC_ENV_FILE"
+  echo "Fichier $MUSIC_ENV_FILE existant mis à jour (jeton conservé)."
+fi
+chown root:"$SERVICE_GROUP" "$MUSIC_ENV_FILE"
+chmod 0640 "$MUSIC_ENV_FILE"
+# Le premier démarrage a généré le fichier avec un marqueur ? Jamais : on remplit directement.
+set_env NOVA_MUSIC_ENABLED true "$ENV_FILE"
+set_env NOVA_MUSIC_ROOT "$MUSIC_DIR" "$ENV_FILE"
+set_env NOVA_MUSIC_ENGINE_URL "http://127.0.0.1:$MUSIC_PORT" "$ENV_FILE"
+set_env NOVA_MUSIC_ENGINE_TOKEN "$MUSIC_TOKEN" "$ENV_FILE"
+set_env NOVA_MUSIC_UPLOAD_MAX_MB 256 "$ENV_FILE"
+# Remplace le marqueur éventuel du heredoc initial par le vrai jeton.
+if grep -q '^NOVA_MUSIC_ENGINE_TOKEN=__MUSIC_TOKEN__$' "$ENV_FILE" 2>/dev/null; then
+  sed -i "s|^NOVA_MUSIC_ENGINE_TOKEN=__MUSIC_TOKEN__$|NOVA_MUSIC_ENGINE_TOKEN=${MUSIC_TOKEN}|" "$ENV_FILE"
+fi
+echo "Module Musique configuré (NOVA_MUSIC_ROOT=$MUSIC_DIR, moteur http://127.0.0.1:$MUSIC_PORT)."
 
 # Option --terminal-runas : les shells proposés par l'interface sont le lanceur sous cet utilisateur.
 if [[ -n "$TERMINAL_RUNAS_USER" ]]; then
@@ -588,6 +676,30 @@ if [[ -n "$AI_DIR" && -d "$AI_DIR" ]]; then
   else
     warn "setfacl indisponible : accordez manuellement l'accès de '$SERVICE_USER' à $AI_DIR."
   fi
+fi
+# Module Musique : dossier musical autorisé (créé s'il n'existe pas) + ACL pour le service.
+if [[ ! -d "$MUSIC_DIR" ]]; then
+  install -d -m 0750 -o "$SERVICE_USER" -g "$SERVICE_GROUP" "$MUSIC_DIR"
+  echo "Dossier musical créé : $MUSIC_DIR (owner $SERVICE_USER)."
+else
+  echo "Dossier musical existant conservé : $MUSIC_DIR."
+fi
+command -v setfacl >/dev/null 2>&1 || dnf install -y -q acl >/dev/null 2>&1 || true
+if command -v setfacl >/dev/null 2>&1; then
+  PARENT="$MUSIC_DIR"
+  while [[ "$PARENT" != "/" ]]; do
+    PARENT="$(dirname "$PARENT")"
+    setfacl -m "u:$SERVICE_USER:--x" "$PARENT" 2>/dev/null || true
+  done
+  setfacl -R -m "u:$SERVICE_USER:rwX" "$MUSIC_DIR" 2>/dev/null || true
+  setfacl -R -d -m "u:$SERVICE_USER:rwX" "$MUSIC_DIR" 2>/dev/null || true
+  echo "ACL accordées à '$SERVICE_USER' sur $MUSIC_DIR (lecture/écriture, traversée des parents)."
+else
+  warn "setfacl indisponible : accordez manuellement l'accès de '$SERVICE_USER' à $MUSIC_DIR."
+fi
+# Accès aux périphériques audio (facultatif : le moteur lit en mode « null » si aucun périphérique).
+if getent group audio >/dev/null 2>&1; then
+  usermod -aG audio "$SERVICE_USER" >/dev/null 2>&1 || true
 fi
 if [[ -d "$DISCORD_DIR" ]]; then
   echo "Dossier Discord : accès direct NON accordé à '$SERVICE_USER' (sauvegardes/restaurations via helpers root, .env jamais copié)."
@@ -970,6 +1082,9 @@ fi
 if [[ -d /run/systemd/system ]]; then
   systemctl daemon-reload
   systemctl enable nova.service >/dev/null 2>&1 || true
+  if [[ -f "$MUSIC_ENGINE_DIR/nova_music_engine.py" ]]; then
+    systemctl enable nova-music.service >/dev/null 2>&1 || true
+  fi
 else
   warn "systemd n'est pas actif dans cet environnement : service installé mais non démarré."
 fi
@@ -1016,6 +1131,17 @@ fi
 # --------------------------------------------------------------------------- 10. Démarrage
 step "Démarrage du service"
 if [[ -d /run/systemd/system ]]; then
+  if [[ -f "$MUSIC_ENGINE_DIR/nova_music_engine.py" ]]; then
+    systemctl restart nova-music.service || warn "Démarrage de nova-music.service impossible : journalctl -u nova-music.service -n 50 --no-pager"
+    sleep 1
+    if systemctl is-active --quiet nova-music.service; then
+      echo "nova-music.service est actif."
+    else
+      warn "nova-music.service n'est pas actif. Consultez : journalctl -u nova-music.service -n 80 --no-pager"
+    fi
+  else
+    warn "Moteur musical non installé : nova-music.service non démarré."
+  fi
   systemctl restart nova.service
   sleep 2
   if systemctl is-active --quiet nova.service; then
@@ -1106,6 +1232,12 @@ $ACCESS_NOTE
  Moteur IA local       : $([[ "$AI_READY" -eq 1 ]] && echo "Ollama actif sur 127.0.0.1:11434" || echo "non installé (relancez avec --with-ai)")
  Garde-fou ressources  : $([[ -f "$OLLAMA_DROPIN" ]] && echo "$OLLAMA_DROPIN" || echo "non installé")
  Documentation IA      : docs/AI-LOCAL.md
+
+ Moteur musical        : $([[ "$MUSIC_READY" -eq 1 ]] && echo "nova-music.service (ffmpeg présent, 127.0.0.1:$MUSIC_PORT)" || echo "ffmpeg manquant : installez ffmpeg/ffprobe puis redémarrez nova-music.service")
+ Dossier musical       : $MUSIC_DIR (formats mp3, wav, flac, ogg, opus, m4a, aac)
+ Configuration musique : $MUSIC_ENV_FILE
+ Journal musique       : journalctl -u nova-music.service -f
+ Documentation musique : docs/MUSIQUE.md
 
  Étapes suivantes recommandées :
   $STEP_TLS

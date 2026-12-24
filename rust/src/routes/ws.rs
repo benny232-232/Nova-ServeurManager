@@ -15,6 +15,7 @@ use tokio::sync::broadcast::error::RecvError;
 pub fn router() -> Router<SharedState> {
     Router::new()
         .route("/api/ws/events", get(ws_events))
+        .route("/api/ws/music", get(ws_music))
         .route("/api/ws/terminal/{session_id}", get(ws_terminal))
         .route("/api/ws/logs/{unit}", get(ws_logs))
 }
@@ -89,6 +90,79 @@ async fn events_loop(mut socket: WebSocket, state: SharedState, headers: HeaderM
                     break;
                 }
                 sleep.as_mut().reset(tokio::time::Instant::now() + Duration::from_secs(30));
+            }
+        }
+    }
+    let _ = socket.send(Message::Close(None)).await;
+}
+
+async fn ws_music(ws: WebSocketUpgrade, State(state): State<SharedState>, headers: HeaderMap) -> Response {
+    ws.on_upgrade(move |socket| music_loop(socket, state, headers))
+}
+
+/// Diffuse l'état du lecteur musical en temps réel (état, position, file, volume).
+async fn music_loop(mut socket: WebSocket, state: SharedState, headers: HeaderMap) {
+    if let Err(code) = authenticate_ws(&state, &headers, "music.view") {
+        close_code(&mut socket, code).await;
+        return;
+    }
+    let mut last_signature: Option<String> = None;
+    let mut last_error = false;
+    let mut ticker = tokio::time::interval(Duration::from_millis(500));
+    loop {
+        tokio::select! {
+            incoming = socket.recv() => {
+                match incoming {
+                    Some(Ok(Message::Text(text))) => {
+                        if text.as_str() == "ping" {
+                            if send_json(&mut socket, &json!({"type": "pong"})).await.is_err() {
+                                break;
+                            }
+                        }
+                    }
+                    Some(Ok(Message::Close(_))) | None => break,
+                    Some(Err(_)) => break,
+                    _ => {}
+                }
+            }
+            _ = ticker.tick() => {
+                match crate::routes::music::fetch_status(&state).await {
+                    Ok(status) => {
+                        last_error = false;
+                        let playing = status.get("state").and_then(|v| v.as_str()) == Some("playing");
+                        // Le timestamp de mise à jour change à chaque appel : on compare
+                        // le reste de l'état pour éviter d'envoyer des messages à l'identique.
+                        let mut signature_value = status.clone();
+                        if let Some(obj) = signature_value.as_object_mut() {
+                            obj.remove("updated_at");
+                        }
+                        let signature = serde_json::to_string(&signature_value).unwrap_or_default();
+                        if playing || last_signature.as_deref() != Some(signature.as_str()) {
+                            last_signature = Some(signature);
+                            if send_json(&mut socket, &json!({"type": "music.status", "data": status})).await.is_err() {
+                                break;
+                            }
+                        }
+                    }
+                    Err(_) => {
+                        if !last_error {
+                            last_error = true;
+                            last_signature = None;
+                            if send_json(
+                                &mut socket,
+                                &json!({
+                                    "type": "music.error",
+                                    "detail": "Moteur musical indisponible. Vérifiez le service nova-music.service."
+                                }),
+                            )
+                            .await
+                            .is_err()
+                            {
+                                break;
+                            }
+                        }
+                    }
+                }
             }
         }
     }

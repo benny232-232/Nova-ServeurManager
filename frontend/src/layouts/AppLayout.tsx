@@ -18,6 +18,7 @@ import {
   LogOut,
   Menu,
   Moon,
+  Music2,
   Network,
   Power,
   RadioTower,
@@ -70,6 +71,7 @@ const NAV_GROUPS: NavGroup[] = [
       { to: '/playit', labelKey: 'nav.playit', icon: RadioTower },
       // NOVA AI Studio n'est pas terminé : ces entrées demandent le mode alpha.
       { to: '/ai', labelKey: 'nav.ai', icon: BrainCircuit, permission: 'ai.view', alphaOnly: true },
+      { to: '/music', labelKey: 'nav.music', icon: Music2, permission: 'music.view' },
       { to: '/ai/local', labelKey: 'nav.ai_local', icon: Cpu, permission: 'ai.view', alphaOnly: true },
       { to: '/agent', labelKey: 'nav.agent', icon: Zap, permission: 'ai.view', alphaOnly: true },
     ],

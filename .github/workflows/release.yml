@@ -1,0 +1,47 @@
+name: Release
+
+# Publie une release GitHub (installateur Windows + paquets Linux) à chaque tag v*.
+# Les deux plateformes se mettent ensuite à jour depuis ces releases :
+#   - Windows : electron-updater (provider GitHub) lit latest.yml ;
+#   - Fedora   : scripts/update-github.sh télécharge l'archive source de la release.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Installer les dépendances
+        working-directory: desktop
+        run: npm ci
+      - name: Construire et publier l'installateur Windows
+        working-directory: desktop
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx electron-builder --win nsis --x64 --publish always
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Installer les dépendances
+        working-directory: desktop
+        run: npm ci
+      - name: Construire et publier les paquets Linux
+        working-directory: desktop
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx electron-builder --linux AppImage deb --x64 --publish always

@@ -117,6 +117,14 @@ Cliquez sur **Tester la connexion** : l'application appelle `GET /api/health` et
 
 ## 4. Mises à jour automatiques
 
+Par défaut, l'application lit les **releases GitHub** du dépôt `benny232-232/Nova-ServeurManager` (provider `github` d'`electron-updater`, fichiers `latest.yml` + installateur publiés par `npm run release` ou par le workflow `.github/workflows/release.yml`). Menu **Fichier → Rechercher des mises à jour…** pour lancer une vérification à la demande.
+
+- Autre dépôt : variable `NOVA_UPDATE_REPO=owner/depot` au lancement de l'application.
+- Dépôt privé : renseignez un jeton en lecture seule via la variable `NOVA_UPDATE_TOKEN` (ou `"updateToken"` dans `settings.json`). Il est envoyé dans l'en-tête `Authorization` et n'est jamais affiché.
+- Serveur Fedora : `sudo ./scripts/update-github.sh` (ou `--check`) lit la même release et met à jour le service.
+
+Variante serveur HTTP générique (hébergement de votre choix) :
+
 L'application utilise `electron-updater` avec un **flux générique HTTPS** (fichiers `latest.yml` + installateur + bloc `sha512`).
 
 1. Publiez sur un espace HTTPS les artefacts générés par `npm run dist:win` : `NOVA-Server-Manager-Setup-<version>.exe`, `latest.yml` (et `*.blockmap`).
