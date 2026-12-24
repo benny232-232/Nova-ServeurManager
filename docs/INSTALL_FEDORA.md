@@ -80,6 +80,14 @@ Le script est **idempotent** : vous pouvez le relancer. Il met à jour le code e
 
 À la fin, il affiche l'adresse d'accès, le nom du compte administrateur et les étapes recommandées.
 
+Il écrit aussi un fichier récapitulatif : `/etc/nova/nova-installation.txt`. Il liste l'adresse IP, le port, le compte admin, les emplacements (serveur Minecraft, bot Discord, dossier musical, dossiers du gestionnaire de fichiers) et les points à renseigner à la main. Il s'affiche une dernière fois à la fin du script. Pour le relire plus tard :
+
+```bash
+sudo less /etc/nova/nova-installation.txt
+```
+
+Ce fichier ne contient aucun mot de passe.
+
 ---
 
 ## 4. Se connecter à NOVA
@@ -148,6 +156,7 @@ Ajoutez les options après la commande. Exemple : `sudo ./scripts/install.sh --p
 
 | Chemin | Contenu |
 | --- | --- |
+| `/etc/nova/nova-installation.txt` | Récapitulatif à remplir : adresse, port, compte admin, emplacements, points à vérifier (`0644`). |
 | `/etc/nova/nova.env` | Configuration de production (`NOVA_*`, `0640 root:nova`). |
 | `/etc/nova/managed-units` | Unités systemd que NOVA peut piloter, une par ligne. |
 | `/etc/nova/helpers.conf` | Dossiers utilisés par les helpers Discord. |

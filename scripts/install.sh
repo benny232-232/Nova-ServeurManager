@@ -1221,6 +1221,91 @@ else
   STEP_TLS="1. Accès distant : installez Tailscale (le trafic est chiffré par Tailscale, même en HTTP).
      Pour revenir en HTTPS (recommandé) : relancez sans --no-tls."
 fi
+# Fichier récapitulatif : tout ce qu'il faut renseigner pour que NOVA fonctionne.
+# Écrit à chaque installation, puis affiché à la fin du script (et rouvert au besoin
+# avec : sudo less /etc/nova/nova-installation.txt).
+INSTALL_FILE="$CONFIG_DIR/nova-installation.txt"
+ALL_IPS="$(hostname -I 2>/dev/null | tr ' ' '\n' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' | tr '\n' ' ' || true)"
+INSTALL_DATE="$(date '+%Y-%m-%d %H:%M')"
+umask 022
+cat > "$INSTALL_FILE" <<EOF
+============================================================================
+ NOVA Server Manager - récapitulatif d'installation ($INSTALL_DATE)
+============================================================================
+Ce fichier liste tout ce qui doit être renseigné pour que NOVA fonctionne.
+Il ne contient aucun mot de passe.
+
+--------------------------------------------------------------------------
+1. ADRESSE D'ACCÈS
+--------------------------------------------------------------------------
+ Interface Web        : ${SCHEME}://${HOST_IP:-<ip-serveur>}:${PORT}
+ Autres adresses IP   : ${ALL_IPS:-aucune détectée}
+ Compte administrateur: ${ADMIN_USER}
+ (mot de passe : saisi pendant l'installation, volontairement non écrit ici)
+ Accès distant        : Tailscale recommandé, ne pas exposer le port ${PORT} sur Internet.
+
+--------------------------------------------------------------------------
+2. EMPLACEMENTS CONFIGURÉS (à vérifier)
+--------------------------------------------------------------------------
+ Serveur Minecraft    : ${MINECRAFT_DIR}
+   -> NOVA_MINECRAFT_DIR dans ${ENV_FILE}
+ Bot Discord          : ${DISCORD_DIR}
+   -> NOVA_DISCORD_DIR dans ${ENV_FILE} et DISCORD_DIR dans $HELPERS_CONF
+ Dossier musical      : ${MUSIC_DIR}
+   -> NOVA_MUSIC_ROOT dans ${ENV_FILE} et ${MUSIC_ENV_FILE}
+ Dossier IA           : ${AI_DIR:-$DATA_DIR/ai}
+   -> NOVA_AI_DIR (facultatif)
+ Terminal, départ     : ${TERMINAL_CWD}
+   -> NOVA_TERMINAL_CWD
+ Dossiers fichiers    : ${FILE_ROOTS}
+   -> NOVA_FILE_ROOTS_RAW
+ Unités gérables      : $(tr '\n' ' ' < "$UNITS_FILE" 2>/dev/null || echo "(aucune)")
+   -> ${UNITS_FILE} et NOVA_MANAGED_UNITS_RAW
+ Port HTTPS / HTTP    : ${PORT}
+ Certificat TLS       : $([[ "$USE_TLS" -eq 1 ]] && echo "$CONFIG_DIR/tls/nova.crt" || echo "désactivé (--no-tls)")
+
+--------------------------------------------------------------------------
+3. CE QU'IL FAUT RENSEIGNER À LA MAIN
+--------------------------------------------------------------------------
+ [ ] rcon.password dans ${MINECRAFT_DIR}/server.properties
+     (obligatoire pour la console Minecraft ; même valeur que dans le jeu).
+ [ ] Vérifier que ${MINECRAFT_DIR} et ${DISCORD_DIR} existent sur CE serveur.
+ [ ] Vérifier la liste des unités gérables : ${UNITS_FILE}
+     (noms exacts donnés par : systemctl list-units --type=service).
+ [ ] Adresse IP / nom du serveur dans l'application Windows ou le navigateur.
+ [ ] Accès distant : installer Tailscale, puis remplacer le certificat auto-signé
+     par « sudo tailscale cert --cert-file $CERT_FILE --key-file $KEY_FILE ${FQDN:-<nom-serveur>} ».
+ [ ] Comptes autorisés sur le broker root (facultatif) :
+     sudo ./scripts/install.sh --broker-users nom:admin
+ [ ] Moteur IA local (facultatif) : sudo ./scripts/install.sh --with-ai
+
+--------------------------------------------------------------------------
+4. COMMANDES UTILES
+--------------------------------------------------------------------------
+ Vérifier l'état        : systemctl status nova.service nova-music.service
+ Journaux NOVA          : journalctl -u nova.service -f
+ Journaux musique       : journalctl -u nova-music.service -f
+ Redémarrer             : sudo systemctl restart nova.service
+ Mettre à jour le code  : sudo ./scripts/update.sh
+ Contrôle complet       : sudo ./scripts/verify-fedora.sh
+
+--------------------------------------------------------------------------
+5. FICHIERS IMPORTANTS
+--------------------------------------------------------------------------
+ Configuration          : ${ENV_FILE}
+ Configuration musique  : ${MUSIC_ENV_FILE}
+ Helpers (helpers.conf) : $HELPERS_CONF
+ Données + base SQLite  : ${DATA_DIR}/nova.db
+ Sauvegardes            : ${BACKUP_DIR}
+ Code installé          : ${INSTALL_DIR}
+ Broker root            : ${BROKER_SOCKET} ($([[ "$BROKER_READY" -eq 1 ]] && echo "actif" || echo "non installé"))
+============================================================================
+EOF
+chown root:root "$INSTALL_FILE" 2>/dev/null || true
+chmod 0644 "$INSTALL_FILE" 2>/dev/null || true
+umask 022
+echo "Récapitulatif écrit : $INSTALL_FILE"
+
 cat <<EOF
 
 ============================================================================
@@ -1261,4 +1346,12 @@ $ACCESS_NOTE
      En HTTP (--no-tls), le mot de passe circule en clair sur le réseau local : réservez-le au réseau
      de confiance (maison / Tailscale) ou relancez sans --no-tls pour activer HTTPS.
 ============================================================================
+ Récapitulatif complet : $INSTALL_FILE
+ Pour le relire : sudo less $INSTALL_FILE
+============================================================================
 EOF
+
+# Affiche le récapitulatif à la fin de l'installation (dernier écran visible).
+if [[ -s "$INSTALL_FILE" ]]; then
+  cat "$INSTALL_FILE"
+fi
