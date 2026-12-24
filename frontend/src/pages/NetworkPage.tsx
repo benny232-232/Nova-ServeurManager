@@ -122,7 +122,7 @@ const TOOL_PLACEHOLDERS: Record<ToolType, string> = {
   ping: 'Adresse IP ou nom d’hôte (ex. 1.1.1.1, tailscale.com)',
   dns: 'Nom de domaine à résoudre (ex. github.com)',
   http: 'URL complète (ex. https://exemple.com)',
-  tcp: 'Hôte ou adresse IP (ex. 192.168.1.10)',
+  tcp: 'Hôte ou adresse IP (ex. 192.0.2.10)',
 };
 
 const TOOL_HINTS: Record<ToolType, string> = {

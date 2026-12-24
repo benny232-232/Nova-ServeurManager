@@ -175,7 +175,7 @@ script vit dans le dépôt et que `/opt/nova` est supprimé, copiez-le d'abord h
 ce dossier :
 
 ```bash
-sudo cp /home/bcailliez/nova-deploy/desinstaller.sh /root/
+sudo cp /home/nova-admin/nova-deploy/desinstaller.sh /root/
 sudo bash /root/desinstaller.sh --dry-run
 sudo bash /root/desinstaller.sh --purge
 ```

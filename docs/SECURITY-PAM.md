@@ -146,7 +146,7 @@ pamtester nova <utilisateur> authenticate
   joignable par D-Bus en root), `SystemCallFilter=@system-service`,
   `CapabilityBoundingSet=` vide, `ReadWritePaths=/run/nova`.
 - `ProtectHome=read-only` empêche une action d'écrire dans `/home`. Si une action
-  doit écrire dans `/home/bcailliez/...`, ajoutez un `ReadWritePaths=` explicite
+  doit écrire dans `/home/nova-admin/...`, ajoutez un `ReadWritePaths=` explicite
   et documentez-le : ne désactivez pas `ProtectHome` en entier.
 - Le socket et son dossier `/run/nova` (`0750 root:nova-admin`) sont recréés au
   démarrage par `/etc/tmpfiles.d/nova-broker.conf`.

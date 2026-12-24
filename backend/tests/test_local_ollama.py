@@ -26,7 +26,7 @@ class UrlValidationTests(unittest.TestCase):
         self.assertEqual(validate_local_base_url("http://[::1]:11434/"), "http://[::1]:11434")
 
     def test_remote_hosts_refused(self) -> None:
-        for url in ("http://192.168.1.52:11434", "http://ollama.local:11434", "http://example.com", "http://0.0.0.0:11434"):
+        for url in ("http://192.0.2.10:11434", "http://ollama.local:11434", "http://example.com", "http://0.0.0.0:11434"):
             with self.subTest(url=url):
                 with self.assertRaises(OllamaError) as ctx:
                     validate_local_base_url(url)

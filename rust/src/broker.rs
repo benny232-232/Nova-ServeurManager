@@ -520,7 +520,7 @@ mod tests {
     fn auth_login_construit_une_demande_sans_fuite() {
         let frame = BrokerClient::encode(
             "auth.login",
-            &serde_json::json!({"username": "bcailliez", "password": "***"}),
+            &serde_json::json!({"username": "nova-admin", "password": "***"}),
         )
         .expect("trame");
         assert!(frame.ends_with('\n'));

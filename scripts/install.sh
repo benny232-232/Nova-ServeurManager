@@ -43,9 +43,9 @@ AI_READY=0
 
 ADMIN_USER="${NOVA_ADMIN_USERNAME:-admin}"
 PORT="${NOVA_PORT:-8443}"
-MINECRAFT_DIR="${NOVA_MINECRAFT_DIR:-/home/bcailliez/minecraft/celestech}"
-DISCORD_DIR="${NOVA_DISCORD_DIR:-/home/bcailliez/bots/discord}"
-TERMINAL_CWD="${NOVA_TERMINAL_CWD:-/home/bcailliez}"
+MINECRAFT_DIR="${NOVA_MINECRAFT_DIR:-/home/nova-admin/minecraft/celestech}"
+DISCORD_DIR="${NOVA_DISCORD_DIR:-/home/nova-admin/bots/discord}"
+TERMINAL_CWD="${NOVA_TERMINAL_CWD:-/home/nova-admin}"
 TERMINAL_RUNAS_USER="${NOVA_TERMINAL_RUNAS_USER:-}"
 TERMINAL_SHELL_WRAPPER="/usr/local/sbin/nova-terminal-shell"
 AI_DIR="${NOVA_AI_DIR:-}"
@@ -66,10 +66,10 @@ Options :
   --no-tls                 Désactiver TLS : HTTP direct sans certificat (http://<ip>:<port>)
   --tls                    Activer HTTPS avec certificat auto-signé (comportement par défaut :
                            l'application Windows accepte ce certificat automatiquement, rien à approuver)
-  --minecraft-dir <chemin> Dossier du serveur Minecraft (défaut : /home/bcailliez/minecraft/celestech)
-  --discord-dir <chemin>   Dossier du bot Discord (défaut : /home/bcailliez/bots/discord)
-  --terminal-cwd <chemin>  Répertoire initial du terminal (défaut : /home/bcailliez)
-  --terminal-runas <nom>   Ouvrir le terminal sous cet utilisateur Linux (ex. bcailliez)
+  --minecraft-dir <chemin> Dossier du serveur Minecraft (défaut : /home/nova-admin/minecraft/celestech)
+  --discord-dir <chemin>   Dossier du bot Discord (défaut : /home/nova-admin/bots/discord)
+  --terminal-cwd <chemin>  Répertoire initial du terminal (défaut : /home/nova-admin)
+  --terminal-runas <nom>   Ouvrir le terminal sous cet utilisateur Linux (ex. nova-admin)
                            au lieu de l'utilisateur système nova (droits de cet utilisateur)
   --ai-dir <chemin>        Dossier des projets NOVA AI Studio (défaut : /var/lib/nova/ai)
   --file-roots <chemins>   Dossiers autorisés du gestionnaire de fichiers, séparés par ":"
@@ -138,7 +138,7 @@ fi
 if [[ -n "$AI_DIR" ]]; then
   AI_DIR="${AI_DIR%/}"
   [[ -n "$AI_DIR" && "$AI_DIR" != "/" ]] || die "Choisissez un sous-dossier pour l'IA (pas la racine /)."
-  [[ "$AI_DIR" =~ ^/[A-Za-z0-9._/-]+$ ]] || die "Chemin du dossier IA invalide : chemin absolu sans espace (ex. /home/bcailliez/nova)."
+  [[ "$AI_DIR" =~ ^/[A-Za-z0-9._/-]+$ ]] || die "Chemin du dossier IA invalide : chemin absolu sans espace (ex. /home/nova-admin/nova)."
   [[ ! "$AI_DIR" =~ (^|/)\.\.(/|$) ]] || die "Le chemin du dossier IA ne doit pas contenir '..'."
 fi
 [[ "$ADMIN_USER" =~ ^[A-Za-z0-9_.-]{3,32}$ ]] || die "Nom d'administrateur invalide (3 à 32 caractères : lettres, chiffres, . _ -)."
@@ -576,7 +576,7 @@ fi
 if [[ -n "$AI_DIR" && -d "$AI_DIR" ]]; then
   command -v setfacl >/dev/null 2>&1 || dnf install -y -q acl >/dev/null 2>&1 || true
   if command -v setfacl >/dev/null 2>&1; then
-    # Traversée seule sur les parents (ex. /home/bcailliez), droits complets sur le dossier IA.
+    # Traversée seule sur les parents (ex. /home/nova-admin), droits complets sur le dossier IA.
     PARENT="$AI_DIR"
     while [[ "$PARENT" != "/" ]]; do
       PARENT="$(dirname "$PARENT")"
@@ -1112,7 +1112,7 @@ $ACCESS_NOTE
   2. Vérifiez /etc/nova/managed-units et NOVA_MANAGED_UNITS_RAW (services gérables).
   3. Renseignez rcon.password dans server.properties pour la console Minecraft.
   4. Ajoutez les comptes humains du broker si nécessaire :
-     sudo ./scripts/install.sh --broker-users bcailliez:admin
+     sudo ./scripts/install.sh --broker-users nova-admin:admin
      puis vérifiez : sudo ./scripts/verify-fedora.sh
   5. N'exposez jamais le port ${PORT} directement sur Internet (utilisez Tailscale).
      En HTTP (--no-tls), le mot de passe circule en clair sur le réseau local : réservez-le au réseau

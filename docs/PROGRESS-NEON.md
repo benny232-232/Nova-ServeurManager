@@ -84,7 +84,7 @@ lancés hors Fedora.
 
 Ce que je dois lancer sur le serveur :
 
-    sudo bash scripts/install.sh --broker-users bcailliez:admin --with-ai
+    sudo bash scripts/install.sh --broker-users nova-admin:admin --with-ai
     bash scripts/verify-fedora.sh --ping
     cd rust && cargo build --release && cargo test
 

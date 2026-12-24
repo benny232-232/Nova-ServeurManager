@@ -604,7 +604,7 @@ mod tests {
 
     #[test]
     fn base_distante_refusee() {
-        assert!(OllamaEngine::new("http://192.168.1.52:11434").is_err());
+        assert!(OllamaEngine::new("http://192.0.2.10:11434").is_err());
         assert!(OllamaEngine::local().is_ok());
     }
 }

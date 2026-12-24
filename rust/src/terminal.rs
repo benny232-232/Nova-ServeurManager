@@ -243,7 +243,7 @@ fn clean_env(shell: &str) -> Vec<(String, String)> {
 /// Vrai si le répertoire existe ET est traversable par le service (access X_OK).
 /// Un simple `is_dir()` ne suffit pas : `stat()` ne demande que le droit de traverser
 /// le parent, alors que `chdir()` exige le droit X sur le dossier lui-même. Avec
-/// `/home/bcailliez` en 0700, le shell échouait au démarrage (« Permission denied »).
+/// `/home/nova-admin` en 0700, le shell échouait au démarrage (« Permission denied »).
 fn is_searchable_dir(path: &str) -> bool {
     use std::ffi::CString;
     if path.is_empty() || !Path::new(path).is_dir() {

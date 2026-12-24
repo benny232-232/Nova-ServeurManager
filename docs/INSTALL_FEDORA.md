@@ -56,9 +56,9 @@ NOVA_ADMIN_PASSWORD='MotDePasseSolide!2026' sudo -E ./scripts/install.sh --admin
 | `--admin-user <nom>` | `admin` | Compte administrateur initial |
 | `--port <port>` | `8443` | Port d'écoute HTTP/HTTPS (évitez `9090`, utilisé par Cockpit sur Fedora Server ; `install.sh` refuse un port déjà occupé) |
 | `--no-tls` | désactivé | Désactiver TLS : HTTP direct sans certificat (`http://<ip>:<port>`). Par défaut : HTTPS avec certificat auto-signé (accepté automatiquement par l'application Windows) |
-| `--minecraft-dir <chemin>` | `/home/bcailliez/minecraft/celestech` | Dossier du serveur Minecraft (monde, `server.properties`, mods) |
-| `--discord-dir <chemin>` | `/home/bcailliez/bots/discord` | Dossier du bot Discord (jamais accessible directement à `nova`) |
-| `--terminal-cwd <chemin>` | `/home/bcailliez` | Répertoire initial du terminal |
+| `--minecraft-dir <chemin>` | `/home/nova-admin/minecraft/celestech` | Dossier du serveur Minecraft (monde, `server.properties`, mods) |
+| `--discord-dir <chemin>` | `/home/nova-admin/bots/discord` | Dossier du bot Discord (jamais accessible directement à `nova`) |
+| `--terminal-cwd <chemin>` | `/home/nova-admin` | Répertoire initial du terminal |
 | `--terminal-runas <utilisateur>` | — (vide : utilisateur `nova`) | Le terminal ouvre un shell sous cet utilisateur Fedora au lieu de `nova` (lanceur `/usr/local/sbin/nova-terminal-shell`, règle `sudoers` limitée, `NOVA_TERMINAL_RUNAS_USER`) |
 | `--ai-dir <chemin>` | `/var/lib/nova/ai` | Dossier des projets **NOVA AI Studio** : créé, ACL pour `nova`, écrit dans `NOVA_AI_DIR` |
 | `--file-roots <chemins>` | `<minecraft>:/srv:/opt` | Racines autorisées du gestionnaire de fichiers, séparées par `:` |
@@ -66,41 +66,41 @@ NOVA_ADMIN_PASSWORD='MotDePasseSolide!2026' sudo -E ./scripts/install.sh --admin
 | `--reset-admin-password` | — | Redéfinir le mot de passe du compte administrateur (relance) |
 | `-h`, `--help` | — | Aide |
 
-### Déplacer le dossier IA (exemple : `/home/bcailliez/nova`)
+### Déplacer le dossier IA (exemple : `/home/nova-admin/nova`)
 
 Le dossier IA contient les projets de NOVA AI Studio. Pour le déplacer sans perdre de données :
 
 ```bash
 sudo systemctl stop nova
-sudo mkdir -p /home/bcailliez/nova
-sudo cp -a /var/lib/nova/ai/. /home/bcailliez/nova/
-sudo setfacl -m u:nova:--x /home/bcailliez
-sudo setfacl -R -m u:nova:rwX /home/bcailliez/nova
-sudo setfacl -R -d -m u:nova:rwX /home/bcailliez/nova
+sudo mkdir -p /home/nova-admin/nova
+sudo cp -a /var/lib/nova/ai/. /home/nova-admin/nova/
+sudo setfacl -m u:nova:--x /home/nova-admin
+sudo setfacl -R -m u:nova:rwX /home/nova-admin/nova
+sudo setfacl -R -d -m u:nova:rwX /home/nova-admin/nova
 if grep -q '^NOVA_AI_DIR=' /etc/nova/nova.env; then
-  sudo sed -i 's|^NOVA_AI_DIR=.*|NOVA_AI_DIR=/home/bcailliez/nova|' /etc/nova/nova.env
+  sudo sed -i 's|^NOVA_AI_DIR=.*|NOVA_AI_DIR=/home/nova-admin/nova|' /etc/nova/nova.env
 else
-  echo 'NOVA_AI_DIR=/home/bcailliez/nova' | sudo tee -a /etc/nova/nova.env
+  echo 'NOVA_AI_DIR=/home/nova-admin/nova' | sudo tee -a /etc/nova/nova.env
 fi
 sudo systemctl start nova
 ```
 
-Plus simple : `sudo ./scripts/install.sh --ai-dir /home/bcailliez/nova` (dossier, ACL et `NOVA_AI_DIR` sont appliqués, puis le service redémarre).
+Plus simple : `sudo ./scripts/install.sh --ai-dir /home/nova-admin/nova` (dossier, ACL et `NOVA_AI_DIR` sont appliqués, puis le service redémarre).
 
 ### Terminal sous un utilisateur Fedora
 
 Par défaut le terminal PTY tourne sous l'utilisateur système `nova`. Pour retrouver votre compte Linux (variables, historique, `sudo`) :
 
 ```bash
-sudo ./scripts/install.sh --terminal-runas bcailliez
+sudo ./scripts/install.sh --terminal-runas nova-admin
 ```
 
 Ce que cela change :
 
-- `install.sh` installe le lanceur `/usr/local/sbin/nova-terminal-shell`, qui exécute `sudo -n -H -u bcailliez /bin/bash -i` ;
-- il ajoute la règle limitée `nova ALL=(bcailliez) NOPASSWD: /bin/bash -i` dans `/etc/sudoers.d/nova` (validée par `visudo -cf`) ;
-- `NOVA_TERMINAL_RUNAS_USER=bcailliez` est écrit dans `/etc/nova/nova.env`, et `NOVA_TERMINAL_SHELLS_RAW` / `NOVA_TERMINAL_DEFAULT_SHELL` pointent sur ce lanceur ;
-- `NOVA_TERMINAL_CWD` doit être le home de cet utilisateur (`--terminal-cwd /home/bcailliez`), et `nova` reçoit une ACL de traversée (`u:nova:--x`) sur ce home.
+- `install.sh` installe le lanceur `/usr/local/sbin/nova-terminal-shell`, qui exécute `sudo -n -H -u nova-admin /bin/bash -i` ;
+- il ajoute la règle limitée `nova ALL=(nova-admin) NOPASSWD: /bin/bash -i` dans `/etc/sudoers.d/nova` (validée par `visudo -cf`) ;
+- `NOVA_TERMINAL_RUNAS_USER=nova-admin` est écrit dans `/etc/nova/nova.env`, et `NOVA_TERMINAL_SHELLS_RAW` / `NOVA_TERMINAL_DEFAULT_SHELL` pointent sur ce lanceur ;
+- `NOVA_TERMINAL_CWD` doit être le home de cet utilisateur (`--terminal-cwd /home/nova-admin`), et `nova` reçoit une ACL de traversée (`u:nova:--x`) sur ce home.
 
 Conséquence : tout compte NOVA qui a la permission `terminal.use` obtient les droits de l'utilisateur cible dans le terminal.
 
@@ -145,7 +145,7 @@ Pour revenir en arrière : relancez `sudo ./scripts/install.sh` **sans** l'optio
 
 Dans un navigateur (Chrome, Edge), le certificat auto-signé affiche un avertissement : cliquez sur « Paramètres avancés → Continuer » (ou utilisez `tailscale cert` pour un certificat reconnu).
 
-Depuis l'application Windows, vous pouvez aussi choisir l'onglet **Connexion SSH (recommandée)** : compte Linux `bcailliez`, port SSH 22, port NOVA laissé vide (détection automatique : `9090`, `8443`, puis les autres ports en écoute sur le serveur). L'application ouvre un tunnel SSH jusqu'à `127.0.0.1` sur le serveur (aucun port à ouvrir en plus, aucun certificat à approuver).
+Depuis l'application Windows, vous pouvez aussi choisir l'onglet **Connexion SSH (recommandée)** : compte Linux `nova-admin`, port SSH 22, port NOVA laissé vide (détection automatique : `9090`, `8443`, puis les autres ports en écoute sur le serveur). L'application ouvre un tunnel SSH jusqu'à `127.0.0.1` sur le serveur (aucun port à ouvrir en plus, aucun certificat à approuver).
 
 Pour un serveur déjà installé, relancez `sudo ./scripts/install.sh` : il régénère le certificat auto-signé si une adresse locale manque, ouvre le port, applique le port et le mode dans `nova.env`, puis redémarre le service. Vérification ou ajout manuel :
 
@@ -201,12 +201,12 @@ journalctl -u nova.service -n 50 --no-pager
 ```ini
 NOVA_PORT=8443
 NOVA_MANAGED_UNITS_RAW=celestech.service,discord-bot.service,playit.service
-NOVA_MINECRAFT_DIR=/home/bcailliez/minecraft/celestech
+NOVA_MINECRAFT_DIR=/home/nova-admin/minecraft/celestech
 NOVA_MINECRAFT_UNIT=celestech.service
-NOVA_DISCORD_DIR=/home/bcailliez/bots/discord
+NOVA_DISCORD_DIR=/home/nova-admin/bots/discord
 NOVA_DISCORD_UNIT=discord-bot.service
 NOVA_PLAYIT_UNIT=playit.service
-NOVA_FILE_ROOTS_RAW=/home/bcailliez/minecraft/celestech:/srv:/opt
+NOVA_FILE_ROOTS_RAW=/home/nova-admin/minecraft/celestech:/srv:/opt
 NOVA_RCON_HOST=127.0.0.1
 NOVA_RCON_PORT=25575
 ```
@@ -315,7 +315,7 @@ sudo ./scripts/uninstall.sh --dry-run      # affiche le plan, ne modifie rien
 sudo ./scripts/uninstall.sh                # retire service, code, helpers, sudoers, ACL ; garde les données
 sudo ./scripts/uninstall.sh --purge        # supprime aussi /etc/nova, /var/lib/nova et l'utilisateur nova
 sudo ./scripts/uninstall.sh --backup /root --purge --yes   # archive d'abord /etc/nova et /var/lib/nova
-sudo ./scripts/uninstall.sh --deploy-dir   # retire aussi /home/bcailliez/nova-deploy
+sudo ./scripts/uninstall.sh --deploy-dir   # retire aussi /home/nova-admin/nova-deploy
 sudo ./scripts/uninstall.sh --remove-ollama  # Ollama uniquement, avec confirmation
 ```
 
@@ -328,7 +328,7 @@ toujours actifs.
 un dossier stable, par exemple :
 
 ```bash
-sudo cp /home/bcailliez/nova-deploy/desinstaller.sh /root/
+sudo cp /home/nova-admin/nova-deploy/desinstaller.sh /root/
 sudo bash /root/desinstaller.sh --dry-run
 sudo bash /root/desinstaller.sh --purge
 ```
@@ -388,7 +388,7 @@ privilégiées (voir `docs/SECURITY-PAM.md`).
 ### Installation
 
 ```bash
-sudo ./scripts/install.sh --broker-users bcailliez:admin
+sudo ./scripts/install.sh --broker-users nova-admin:admin
 ```
 
 Le script crée les groupes `nova-admin` (GID 970), `nova-operator` (971) et

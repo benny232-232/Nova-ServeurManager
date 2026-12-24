@@ -213,7 +213,7 @@ mod tests {
     #[test]
     fn refuse_un_hote_distant() {
         for url in [
-            "http://192.168.1.52:11434",
+            "http://192.0.2.10:11434",
             "http://10.0.0.7:11434",
             "https://example.com",
             "http://localhost:11434",
@@ -252,6 +252,6 @@ mod tests {
 
     #[test]
     fn le_client_refuse_une_base_distante() {
-        assert!(OllamaClient::new("http://192.168.1.52:11434").is_err());
+        assert!(OllamaClient::new("http://192.0.2.10:11434").is_err());
     }
 }

@@ -425,26 +425,26 @@ class RateLimitTests(BrokerTestBase):
 
 class PamTests(BrokerTestBase):
     def test_pam_success(self):
-        reply = self.request("auth.login", {"username": "bcailliez", "password": "S3cret!pwd"})
+        reply = self.request("auth.login", {"username": "nova-admin", "password": "S3cret!pwd"})
         self.assertTrue(reply["ok"])
-        self.assertEqual(reply["data"]["user"], "bcailliez")
-        self.assertEqual(self.pam.calls, [("bcailliez", "S3cret!pwd")])
+        self.assertEqual(reply["data"]["user"], "nova-admin")
+        self.assertEqual(self.pam.calls, [("nova-admin", "S3cret!pwd")])
 
     def test_pam_failure(self):
         self.pam.ok = False
-        reply = self.request("auth.login", {"username": "bcailliez", "password": "S3cret!pwd"})
+        reply = self.request("auth.login", {"username": "nova-admin", "password": "S3cret!pwd"})
         self.assertFalse(reply["ok"])
         self.assertEqual(reply["error"], "pam_failed")
 
     def test_pam_unavailable(self):
         self.pam.unavailable = True
-        reply = self.request("auth.login", {"username": "bcailliez", "password": "S3cret!pwd"})
+        reply = self.request("auth.login", {"username": "nova-admin", "password": "S3cret!pwd"})
         self.assertEqual(reply["error"], "pam_unavailable")
 
     def test_password_never_logged(self):
-        self.request("auth.login", {"username": "bcailliez", "password": "S3cret!pwd"})
+        self.request("auth.login", {"username": "nova-admin", "password": "S3cret!pwd"})
         self.pam.ok = False
-        self.request("auth.login", {"username": "bcailliez", "password": "Autre!pwd"})
+        self.request("auth.login", {"username": "nova-admin", "password": "Autre!pwd"})
         log_text = "\n".join(self.spy.records)
         self.assertNotIn("S3cret!pwd", log_text)
         self.assertNotIn("Autre!pwd", log_text)
@@ -455,11 +455,11 @@ class PamTests(BrokerTestBase):
         nb.MIN_FAILURE_DELAY = 0.05
         self.pam.ok = False
         start = __import__("time").monotonic()
-        self.request("auth.login", {"username": "bcailliez", "password": "x"})
+        self.request("auth.login", {"username": "nova-admin", "password": "x"})
         self.assertGreaterEqual(__import__("time").monotonic() - start, 0.045)
 
     def test_login_requires_both_fields(self):
-        reply = self.request("auth.login", {"username": "bcailliez"})
+        reply = self.request("auth.login", {"username": "nova-admin"})
         self.assertEqual(reply["error"], "invalid_param")
 
     def test_denied_decision_logged(self):
@@ -469,10 +469,10 @@ class PamTests(BrokerTestBase):
 
 class PtyTests(BrokerTestBase):
     def test_spawn_pty_success(self):
-        reply = self.request("spawn_pty", {"user": "bcailliez", "cols": 80, "rows": 24}, uid=1001)
+        reply = self.request("spawn_pty", {"user": "nova-admin", "cols": 80, "rows": 24}, uid=1001)
         self.assertTrue(reply["ok"], reply)
         self.assertIn("session_id", reply["data"])
-        self.assertEqual(reply["data"]["user"], "bcailliez")
+        self.assertEqual(reply["data"]["user"], "nova-admin")
         self.assertEqual(reply["data"]["cols"], 80)
         self.assertEqual(reply["data"]["rows"], 24)
         self.assertEqual(len(self.pty_spawner.spawns), 1)
@@ -494,14 +494,14 @@ class PtyTests(BrokerTestBase):
             self.assertEqual(reply["error"], "invalid_param")
 
     def test_spawn_pty_bad_shell_refused(self):
-        reply = self.request("spawn_pty", {"user": "bcailliez", "cols": 80, "rows": 24, "shell": "/bin/evil"}, uid=1001)
+        reply = self.request("spawn_pty", {"user": "nova-admin", "cols": 80, "rows": 24, "shell": "/bin/evil"}, uid=1001)
         self.assertFalse(reply["ok"])
         self.assertEqual(reply["error"], "invalid_param")
         self.assertEqual(self.pty_spawner.spawns, [])
 
     def test_spawn_pty_bad_dimensions_refused(self):
         for bad in ({"cols": 0}, {"cols": 513}, {"rows": 0}, {"rows": 513}):
-            params = {"user": "bcailliez", "cols": 80, "rows": 24}
+            params = {"user": "nova-admin", "cols": 80, "rows": 24}
             params.update(bad)
             reply = self.request("spawn_pty", params, uid=1001)
             self.assertFalse(reply["ok"], bad)
@@ -509,26 +509,26 @@ class PtyTests(BrokerTestBase):
         self.assertEqual(self.pty_spawner.spawns, [])
 
     def test_spawn_pty_viewer_refused(self):
-        reply = self.request("spawn_pty", {"user": "bcailliez", "cols": 80, "rows": 24}, uid=1002)
+        reply = self.request("spawn_pty", {"user": "nova-admin", "cols": 80, "rows": 24}, uid=1002)
         self.assertEqual(reply["error"], "forbidden_role")
         self.assertEqual(self.pty_spawner.spawns, [])
 
     def test_spawn_pty_session_limit(self):
         self.broker.pty_max_per_user = 1
-        r1 = self.request("spawn_pty", {"user": "bcailliez", "cols": 80, "rows": 24}, uid=1001)
+        r1 = self.request("spawn_pty", {"user": "nova-admin", "cols": 80, "rows": 24}, uid=1001)
         self.assertTrue(r1["ok"])
-        r2 = self.request("spawn_pty", {"user": "bcailliez", "cols": 80, "rows": 24}, uid=1001)
+        r2 = self.request("spawn_pty", {"user": "nova-admin", "cols": 80, "rows": 24}, uid=1001)
         self.assertFalse(r2["ok"])
         self.assertEqual(r2["error"], "session_limit")
 
     def test_spawn_pty_spawn_failure(self):
         self.pty_spawner.fail_spawn = True
-        reply = self.request("spawn_pty", {"user": "bcailliez", "cols": 80, "rows": 24}, uid=1001)
+        reply = self.request("spawn_pty", {"user": "nova-admin", "cols": 80, "rows": 24}, uid=1001)
         self.assertFalse(reply["ok"])
         self.assertEqual(reply["error"], "pty_failed")
 
     def test_resize_pty_success(self):
-        r = self.request("spawn_pty", {"user": "bcailliez", "cols": 80, "rows": 24}, uid=1001)
+        r = self.request("spawn_pty", {"user": "nova-admin", "cols": 80, "rows": 24}, uid=1001)
         sid = r["data"]["session_id"]
         reply = self.request("resize_pty", {"session_id": sid, "cols": 120, "rows": 40}, uid=1001)
         self.assertTrue(reply["ok"])
@@ -537,7 +537,7 @@ class PtyTests(BrokerTestBase):
         self.assertEqual(len(self.pty_spawner.resizes), 1)
 
     def test_resize_pty_wrong_user_refused(self):
-        r = self.request("spawn_pty", {"user": "bcailliez", "cols": 80, "rows": 24}, uid=1001)
+        r = self.request("spawn_pty", {"user": "nova-admin", "cols": 80, "rows": 24}, uid=1001)
         sid = r["data"]["session_id"]
         reply = self.request("resize_pty", {"session_id": sid, "cols": 120, "rows": 40}, uid=1000)
         self.assertFalse(reply["ok"])
@@ -549,7 +549,7 @@ class PtyTests(BrokerTestBase):
         self.assertEqual(reply["error"], "unknown_session")
 
     def test_resize_pty_failure(self):
-        r = self.request("spawn_pty", {"user": "bcailliez", "cols": 80, "rows": 24}, uid=1001)
+        r = self.request("spawn_pty", {"user": "nova-admin", "cols": 80, "rows": 24}, uid=1001)
         sid = r["data"]["session_id"]
         self.pty_spawner.fail_resize = True
         reply = self.request("resize_pty", {"session_id": sid, "cols": 120, "rows": 40}, uid=1001)
@@ -557,14 +557,14 @@ class PtyTests(BrokerTestBase):
         self.assertEqual(reply["error"], "pty_failed")
 
     def test_close_pty_success(self):
-        r = self.request("spawn_pty", {"user": "bcailliez", "cols": 80, "rows": 24}, uid=1001)
+        r = self.request("spawn_pty", {"user": "nova-admin", "cols": 80, "rows": 24}, uid=1001)
         sid = r["data"]["session_id"]
         reply = self.request("close_pty", {"session_id": sid}, uid=1001)
         self.assertTrue(reply["ok"])
         self.assertEqual(len(self.pty_spawner.closes), 1)
 
     def test_close_pty_idempotent(self):
-        r = self.request("spawn_pty", {"user": "bcailliez", "cols": 80, "rows": 24}, uid=1001)
+        r = self.request("spawn_pty", {"user": "nova-admin", "cols": 80, "rows": 24}, uid=1001)
         sid = r["data"]["session_id"]
         r1 = self.request("close_pty", {"session_id": sid}, uid=1001)
         r2 = self.request("close_pty", {"session_id": sid}, uid=1001)
@@ -575,7 +575,7 @@ class PtyTests(BrokerTestBase):
         self.assertEqual(len(self.pty_spawner.closes), 1)
 
     def test_close_pty_wrong_user_refused(self):
-        r = self.request("spawn_pty", {"user": "bcailliez", "cols": 80, "rows": 24}, uid=1001)
+        r = self.request("spawn_pty", {"user": "nova-admin", "cols": 80, "rows": 24}, uid=1001)
         sid = r["data"]["session_id"]
         reply = self.request("close_pty", {"session_id": sid}, uid=1000)
         self.assertFalse(reply["ok"])
@@ -590,21 +590,21 @@ class PtyTests(BrokerTestBase):
         self.assertEqual(reply["error"], "invalid_param")
 
     def test_password_never_logged_pty(self):
-        self.request("spawn_pty", {"user": "bcailliez", "cols": 80, "rows": 24}, uid=1001)
+        self.request("spawn_pty", {"user": "nova-admin", "cols": 80, "rows": 24}, uid=1001)
         log_text = "\n".join(self.spy.records)
         self.assertNotIn("password", log_text.lower())
         self.assertIn("spawn_pty", log_text)
         self.assertIn("uid=1001", log_text)
 
     def test_touch_session(self):
-        r = self.request("spawn_pty", {"user": "bcailliez", "cols": 80, "rows": 24}, uid=1001)
+        r = self.request("spawn_pty", {"user": "nova-admin", "cols": 80, "rows": 24}, uid=1001)
         sid = r["data"]["session_id"]
         self.assertTrue(self.broker.touch_session(sid, 1001))
         self.assertFalse(self.broker.touch_session(sid, 9999))
         self.assertFalse(self.broker.touch_session("nonexistent", 1001))
 
     def test_cleanup_idle_sessions(self):
-        r = self.request("spawn_pty", {"user": "bcailliez", "cols": 80, "rows": 24}, uid=1001)
+        r = self.request("spawn_pty", {"user": "nova-admin", "cols": 80, "rows": 24}, uid=1001)
         sid = r["data"]["session_id"]
         # Make it expired
         with self.broker.pty_lock:
@@ -617,7 +617,7 @@ class PtyTests(BrokerTestBase):
 
     def test_shell_default_from_user(self):
         # When shell is omitted, user_shell is used
-        reply = self.request("spawn_pty", {"user": "bcailliez", "cols": 80, "rows": 24}, uid=1001)
+        reply = self.request("spawn_pty", {"user": "nova-admin", "cols": 80, "rows": 24}, uid=1001)
         self.assertTrue(reply["ok"])
         self.assertEqual(reply["data"]["shell"], "/bin/bash")
 

@@ -64,7 +64,7 @@ nova ALL=(root) NOPASSWD: /usr/bin/firewall-cmd --list-all
 nova ALL=(root) NOPASSWD: /usr/bin/tailscale status --json
 nova ALL=(root) NOPASSWD: /usr/bin/tailscale status
 # Uniquement avec --terminal-runas <utilisateur> :
-nova ALL=(bcailliez) NOPASSWD: /bin/bash -i
+nova ALL=(nova-admin) NOPASSWD: /bin/bash -i
 ```
 
 La dernière règle n'est écrite que si `install.sh --terminal-runas <utilisateur>` est demandé. Elle permet au service d'ouvrir un shell interactif sous l'utilisateur cible : tout compte NOVA qui possède `terminal.use` obtient alors **les droits de cet utilisateur** (fichiers, `sudo` si l'utilisateur est dans `wheel`). Sans l'option, la règle est absente et le terminal reste sous `nova`.

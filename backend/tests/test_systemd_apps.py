@@ -44,7 +44,7 @@ def show_block(unit: str) -> str:
         f"ActiveState={data['ActiveState']}", f"SubState={data['SubState']}",
         f"UnitFileState={data['UnitFileState']}", f"MainPID={data['MainPID']}",
         f"ActiveEnterTimestampMonotonic={mono}", f"StateChangeTimestampMonotonic={mono}",
-        f"FragmentPath=/etc/systemd/system/{unit}", "WorkingDirectory=/home/bcailliez",
+        f"FragmentPath=/etc/systemd/system/{unit}", "WorkingDirectory=/home/nova-admin",
         "MemoryCurrent=268435456", "TasksCurrent=12",
     ]
     return "\n".join(lines) + "\n"

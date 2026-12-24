@@ -30,7 +30,7 @@ SERVICE_USER="nova"
 SERVICE_GROUP="nova"
 SUDOERS_PREFIX="/etc/sudoers.d/nova"
 HELPERS_DIR="/usr/local/sbin"
-DEPLOY_DIR="${NOVA_DEPLOY_DIR:-/home/bcailliez/nova-deploy}"
+DEPLOY_DIR="${NOVA_DEPLOY_DIR:-/home/nova-admin/nova-deploy}"
 DEFAULT_PORT="8443"
 
 NOVA_GROUPS=("nova-admin" "nova-operator" "nova-viewer")
@@ -72,7 +72,7 @@ Options :
   --backup <dossier> Enregistrer /etc/nova et /var/lib/nova dans une archive
                      tar.gz (root, mode 600) avant suppression. L'archive
                      contient des secrets : ne la copiez pas ailleurs.
-  --deploy-dir       Supprimer aussi le dossier de dépôt /home/bcailliez/nova-deploy
+  --deploy-dir       Supprimer aussi le dossier de dépôt /home/nova-admin/nova-deploy
   --remove-ollama    Supprimer aussi Ollama (uniquement s'il a été installé pour
                      NEON). À n'utiliser que si aucun autre logiciel ne l'utilise.
   -h, --help         Afficher cette aide
@@ -234,12 +234,12 @@ add_acl_target() {
 }
 if command -v getfacl >/dev/null 2>&1; then
   add_acl_target "$MC_DIR"
-  add_acl_target "/home/bcailliez/minecraft/celestech"
+  add_acl_target "/home/nova-admin/minecraft/celestech"
   add_acl_target "$AI_DIR"
-  add_acl_target "/home/bcailliez/nova"
+  add_acl_target "/home/nova-admin/nova"
   add_acl_target "$DISCORD_DIR"
   add_acl_target "$TERM_CWD"
-  add_acl_target "/home/bcailliez"
+  add_acl_target "/home/nova-admin"
   if [[ -n "$FILE_ROOTS" ]]; then
     IFS=':' read -ra roots <<< "$FILE_ROOTS"
     for r in "${roots[@]}"; do add_acl_target "$r"; done
@@ -434,7 +434,7 @@ else
     RECURSIVE=0
     [[ -n "$MC_DIR" && "$d" == "$MC_DIR" ]] && RECURSIVE=1
     [[ -n "$AI_DIR" && "$d" == "$AI_DIR" ]] && RECURSIVE=1
-    [[ "$d" == "/home/bcailliez/minecraft/celestech" ]] && RECURSIVE=1
+    [[ "$d" == "/home/nova-admin/minecraft/celestech" ]] && RECURSIVE=1
     [[ -n "$DISCORD_DIR" && "$d" == "$DISCORD_DIR" ]] && RECURSIVE=1
     if [[ "$RECURSIVE" -eq 1 ]]; then
       act quiet setfacl -R -x "u:$SERVICE_USER" "$d"

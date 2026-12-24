@@ -70,7 +70,7 @@ while IFS= read -r -d '' SRC; do
   fi
 done < <(find "$TMP" -mindepth 1 \( -type f -o -type d \) -print0)
 
-# Le bot tourne avec son propre utilisateur (ex. bcailliez) : il doit pouvoir lire les fichiers restaurés.
+# Le bot tourne avec son propre utilisateur (ex. nova-admin) : il doit pouvoir lire les fichiers restaurés.
 # On conserve le propriétaire d'origine du dossier Discord quand il est connu.
 OWNER_SPEC="$(stat -c '%u:%g' -- "$DISCORD_DIR" 2>/dev/null || true)"
 if [[ -n "$OWNER_SPEC" && "$OWNER_SPEC" != "0:0" ]]; then

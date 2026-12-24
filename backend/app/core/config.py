@@ -47,7 +47,7 @@ class Settings(BaseSettings):
 
     # --- Terminal ---
     terminal_enabled: bool = True
-    terminal_cwd: str = "/home/bcailliez"
+    terminal_cwd: str = "/home/nova-admin"
     terminal_shells_raw: str = "/bin/bash,/bin/sh,/usr/bin/zsh,/usr/bin/fish"
     terminal_default_shell: str = "/bin/bash"
     terminal_max_sessions_per_user: int = 8
@@ -62,12 +62,12 @@ class Settings(BaseSettings):
     self_unit: str = "nova.service"
 
     # --- Applications gérées ---
-    minecraft_dir: Path = Path("/home/bcailliez/minecraft/celestech")
+    minecraft_dir: Path = Path("/home/nova-admin/minecraft/celestech")
     minecraft_label: str = "Celestech"
     minecraft_version: str = "1.21.1"
     minecraft_neoforge_version: str = "21.1.267"
     minecraft_java_version: str = "Temurin 21"
-    discord_dir: Path = Path("/home/bcailliez/bots/discord")
+    discord_dir: Path = Path("/home/nova-admin/bots/discord")
 
     # --- RCON Minecraft ---
     rcon_host: str = "127.0.0.1"
@@ -77,7 +77,7 @@ class Settings(BaseSettings):
 
     # --- Gestionnaire de fichiers ---
     file_roots_raw: str = (
-        "/home/bcailliez/minecraft/celestech:/home/bcailliez/bots/discord:/srv:/opt"
+        "/home/nova-admin/minecraft/celestech:/home/nova-admin/bots/discord:/srv:/opt"
     )
     file_text_max_mb: int = 2
     file_upload_max_mb: int = 128

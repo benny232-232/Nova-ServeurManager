@@ -333,7 +333,7 @@ export default function BackupsPage() {
                     className="input min-h-[94px] resize-y font-mono text-xs leading-relaxed"
                     value={pathsText}
                     onChange={(event) => setPathsText(event.target.value)}
-                    placeholder={'/srv/mon-dossier\n/home/bcailliez/minecraft/celestech/config'}
+                    placeholder={'/srv/mon-dossier\n/home/nova-admin/minecraft/celestech/config'}
                     spellCheck={false}
                   />
                   <p className="mt-1.5 text-xs text-muted">

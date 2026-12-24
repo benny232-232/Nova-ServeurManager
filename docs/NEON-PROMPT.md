@@ -14,7 +14,7 @@
 7. **Pas de simulation.** Aucun bouton, graphique ou état fictif. Si une fonction est impossible (pas de GPU, Ollama absent…), l'interface le dit clairement et propose la solution.
 8. Si une information manque ou si deux options sont sérieusement possibles, **pose-moi au maximum 3 questions** puis continue avec ta meilleure hypothèse écrite noir sur blanc.
 
-Contexte serveur (valeurs par défaut, toutes configurables, jamais codées en dur dans le code métier) : Fedora Server 45 · utilisateur `bcailliez` · LAN `192.168.1.35` · Tailscale `100.99.32.40` · services `celestech` (Minecraft 1.21.1, NeoForge 21.1.267, Java Temurin 21), `discord-bot`, `playit`, `tailscaled`.
+Contexte serveur (valeurs par défaut, toutes configurables, jamais codées en dur dans le code métier) : Fedora Server 45 · utilisateur `nova-admin` · LAN `192.0.2.10` · Tailscale `100.64.0.10` · services `celestech` (Minecraft 1.21.1, NeoForge 21.1.267, Java Temurin 21), `discord-bot`, `playit`, `tailscaled`.
 
 ## 1. État actuel du dépôt (à étendre, pas à refaire)
 
@@ -90,7 +90,7 @@ Un **broker root minimal** `nova-broker` (service systemd séparé, quelques cen
 - Le mot de passe passe par la socket (jamais en argument de ligne de commande, jamais en variable d'environnement), n'est jamais journalisé, et est effacé de la mémoire dès que possible.
 - Fichier PAM dédié `/etc/pam.d/nova` s'appuyant sur `system-auth` (Fedora/authselect) : `auth substack system-auth` et `account include system-auth`. Vérifie la syntaxe exacte sur Fedora avec `pamtester`. Le verrouillage `pam_faillock` de Fedora s'applique alors automatiquement.
 - Unité systemd durcie (`ProtectSystem`, `PrivateTmp`, `NoNewPrivileges`, capacités minimales), **SELinux en mode enforcing** : n'indique jamais de passer en permissive ; fournis la procédure `ausearch -m avc` / module de politique si nécessaire.
-- `install.sh` / `uninstall.sh` / `update.sh` : crée les groupes, installe broker + unité + fichier PAM, **propose** d'ajouter `bcailliez` à `nova-admin` (demande confirmation), option `--dry-run`, idempotent, entièrement réversible.
+- `install.sh` / `uninstall.sh` / `update.sh` : crée les groupes, installe broker + unité + fichier PAM, **propose** d'ajouter `nova-admin` à `nova-admin` (demande confirmation), option `--dry-run`, idempotent, entièrement réversible.
 
 ### 2.3 Documentation et tests
 
