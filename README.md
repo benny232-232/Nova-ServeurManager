@@ -48,7 +48,7 @@ Services systemd, terminal réel, console Minecraft, bot Discord, tunnel Playit,
 | **Services systemd** | Liste, recherche, détail (PID, uptime, mémoire, fragment), démarrage / arrêt / redémarrage **limités aux unités autorisées**, journaux en direct. |
 | **Terminal** | Vrai terminal PTY (bash, sh, zsh, fish) multi-onglets, redimensionnement, historique, plein écran, aux rôles autorisés. |
 | **Minecraft** | État du serveur, console RCON réelle, commandes rapides, édition de `server.properties`, fichiers, journaux, actions systemd. |
-| **Musique** | Bibliothèque audio du serveur, file d'attente persistante, lecture continue par un service dédié même interface fermée, import de fichiers. |
+| **Musique** | Bibliothèque audio du serveur, sources en ligne (YouTube, Spotify, SoundCloud… via `yt-dlp`), file d'attente persistante, lecture continue par un service dédié même interface fermée, import de fichiers. |
 | **Discord** | État du bot, journaux, redémarrage, sauvegarde / restauration **sans jamais lire ni copier `.env` ou les jetons**. |
 | **Playit** | État du tunnel, adresse publique, journaux, actions systemd. |
 | **Monitoring** | Graphiques temps réel et historiques, processus, températures, réseau, seuils d'alerte RAM / disque. |
@@ -116,7 +116,7 @@ nova/
 ├── frontend/                # React 18 + TypeScript + Tailwind + Vite
 │   └── src/                 # 16 pages réelles, composants, thèmes, i18n
 ├── desktop/                 # Application Electron (Windows NSIS, Linux AppImage / deb)
-├── music-engine/            # Moteur audio autonome (nova-music.service, FFmpeg)
+├── music-engine/            # Moteur audio autonome (nova-music.service, FFmpeg, yt-dlp)
 ├── broker/                  # Démon root nova-broker (PAM, socket SO_PEERCRED)
 ├── scripts/                 # install.sh, update.sh, uninstall.sh, nova.service, helpers root
 ├── .github/workflows/       # Release : installateur Windows + paquets Linux
@@ -255,16 +255,17 @@ sudo dpkg -i desktop/release/nova-desktop_*_amd64.deb
 
 ## Musique
 
-L'onglet **Musique** lit les fichiers audio du serveur, avec une file d'attente persistante et une lecture qui continue quand l'interface est fermée. Guide complet : [docs/MUSIQUE.md](docs/MUSIQUE.md).
+L'onglet **Musique** lit les fichiers audio du serveur **et les sources en ligne** (YouTube, Spotify, SoundCloud… via `yt-dlp`), avec une file d'attente persistante et une lecture qui continue quand l'interface est fermée. Guide complet : [docs/MUSIQUE.md](docs/MUSIQUE.md).
 
 ```bash
 sudo ./scripts/install.sh --music-dir /srv/musique   # défaut : /home/nova-admin/Musique
 ```
 
 - **Moteur autonome** `nova-music.service` (Python + FFmpeg) : écoute **127.0.0.1:8787** seulement, jeton partagé `NOVA_MUSIC_ENGINE_TOKEN`.
-- **Backend** : relaie `/api/music/*` après authentification, CSRF et permissions. `music.view` lit, `music.manage` agit (file, lecture, import).
+- **Sources en ligne** : collez un lien ou le nom d'une chanson dans la section « Musiques en ligne ». `yt-dlp` résout le flux ; Spotify fournit titre et pochette, puis l'audio correspondant est retrouvé sur YouTube (DRM). Playlists limitées à 25 titres. Pistes mémorisées dans `/var/lib/nova/music/online.json`.
+- **Backend** : relaie `/api/music/*` après authentification, CSRF et permissions. `music.view` lit, `music.manage` agit (file, lecture, import, sources en ligne).
 - **Sortie audio** : carte son du serveur si elle existe, sinon décodage vers une sortie nulle (l'état et la progression restent réels).
-- **Installation** : `install.sh` ajoute ffmpeg/ffprobe, l'ACL du dossier musical et active le service. `uninstall.sh` ne supprime jamais vos fichiers audio.
+- **Installation** : `install.sh` ajoute ffmpeg/ffprobe et `yt-dlp`, l'ACL du dossier musical et active le service. Sans `yt-dlp`, la lecture locale reste disponible et les sources en ligne se désactivent. `uninstall.sh` ne supprime jamais vos fichiers audio.
 
 ---
 
@@ -339,7 +340,7 @@ cd frontend && npx tsc --noEmit && npm run build
 # Broker : 43 tests avec doubles
 python3 -m pytest broker/tests
 
-# Moteur musical : tests de fumée (sans ffmpeg)
+# Moteur musical : tests de fumée (sans ffmpeg ni yt-dlp, avec doubles)
 python3 music-engine/test_engine.py
 
 # Backend Rust : compilation + test de fumée HTTP/WebSocket
