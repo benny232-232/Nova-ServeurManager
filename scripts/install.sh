@@ -323,6 +323,15 @@ if command -v ffmpeg >/dev/null 2>&1 && command -v ffprobe >/dev/null 2>&1; then
 else
   warn "ffmpeg/ffprobe introuvables. Installez-les : sudo dnf install ffmpeg-free (ou ffmpeg via RPM Fusion), puis sudo systemctl restart nova-music.service."
 fi
+if ! command -v yt-dlp >/dev/null 2>&1; then
+  echo "yt-dlp absent : installation via dnf (sources en ligne YouTube, Spotify, SoundCloud…)…"
+  dnf install -y -q yt-dlp >/dev/null 2>&1 || true
+fi
+if command -v yt-dlp >/dev/null 2>&1; then
+  echo "yt-dlp détecté : $(command -v yt-dlp)"
+else
+  warn "yt-dlp introuvable : la lecture de sources en ligne est désactivée. Installez-le (sudo dnf install yt-dlp) puis sudo systemctl restart nova-music.service."
+fi
 install -d -m 0755 -o root -g root "$MUSIC_ENGINE_DIR"
 if [[ -f "$PROJECT_DIR/music-engine/nova_music_engine.py" ]]; then
   install -o root -g root -m 0644 "$PROJECT_DIR/music-engine/nova_music_engine.py" "$MUSIC_ENGINE_DIR/nova_music_engine.py"
@@ -527,6 +536,7 @@ NOVA_MUSIC_ENGINE_TOKEN=$MUSIC_TOKEN
 NOVA_MUSIC_OUTPUT=auto
 NOVA_MUSIC_FFMPEG=$(command -v ffmpeg 2>/dev/null || echo /usr/bin/ffmpeg)
 NOVA_MUSIC_FFPROBE=$(command -v ffprobe 2>/dev/null || echo /usr/bin/ffprobe)
+NOVA_MUSIC_YTDLP=$(command -v yt-dlp 2>/dev/null || echo /usr/bin/yt-dlp)
 EOF
   umask 022
   echo "Fichier $MUSIC_ENV_FILE créé."
@@ -536,6 +546,7 @@ else
   set_env NOVA_MUSIC_DATA_DIR "$MUSIC_DATA_DIR" "$MUSIC_ENV_FILE"
   set_env NOVA_MUSIC_FFMPEG "$(command -v ffmpeg 2>/dev/null || echo /usr/bin/ffmpeg)" "$MUSIC_ENV_FILE"
   set_env NOVA_MUSIC_FFPROBE "$(command -v ffprobe 2>/dev/null || echo /usr/bin/ffprobe)" "$MUSIC_ENV_FILE"
+  set_env NOVA_MUSIC_YTDLP "$(command -v yt-dlp 2>/dev/null || echo /usr/bin/yt-dlp)" "$MUSIC_ENV_FILE"
   echo "Fichier $MUSIC_ENV_FILE existant mis à jour (jeton conservé)."
 fi
 chown root:"$SERVICE_GROUP" "$MUSIC_ENV_FILE"

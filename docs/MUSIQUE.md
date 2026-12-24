@@ -1,6 +1,6 @@
 # Module Musique NOVA
 
-L'onglet **Musique** lit les fichiers audio du serveur Fedora, avec une file d'attente persistante et un contrôle complet depuis l'interface NOVA. La lecture est assurée par un service dédié (`nova-music.service`) : elle continue même si le navigateur ou l'application Windows est fermé, ou si l'utilisateur change d'onglet.
+L'onglet **Musique** lit les fichiers audio du serveur Fedora **et les sources en ligne** (YouTube, Spotify, SoundCloud et les milliers de sites gérés par `yt-dlp`), avec une file d'attente persistante et un contrôle complet depuis l'interface NOVA. La lecture est assurée par un service dédié (`nova-music.service`) : elle continue même si le navigateur ou l'application Windows est fermé, ou si l'utilisateur change d'onglet.
 
 ---
 
@@ -40,10 +40,14 @@ L'onglet **Musique** lit les fichiers audio du serveur Fedora, avec une file d'a
   # ou, si ffmpeg-free n'est pas disponible dans vos dépôts (RPM Fusion) :
   sudo dnf install -y ffmpeg
   ```
+- **yt-dlp** (sources en ligne : YouTube, Spotify, SoundCloud…) :
+  ```bash
+  sudo dnf install -y yt-dlp
+  ```
 - Python 3.11+ (déjà installé par NOVA, utilisé via `/opt/nova/venv/bin/python`). Le moteur n'utilise que la bibliothèque standard Python.
 - `acl` (`setfacl`) pour l'accès de l'utilisateur `nova` au dossier musical.
 
-`scripts/install.sh` installe automatiquement ffmpeg/ffprobe s'ils manquent et configure le reste.
+`scripts/install.sh` installe automatiquement ffmpeg/ffprobe et yt-dlp s'ils manquent et configure le reste.
 
 ---
 
@@ -104,6 +108,7 @@ Le moteur sauvegarde la file d'attente, le volume, la répétition et l'ordre al
 | `NOVA_MUSIC_ENGINE_TOKEN` | généré | Jeton partagé avec le backend. |
 | `NOVA_MUSIC_OUTPUT` | `auto` | Sortie audio : `auto`, `alsa`, `pulse` ou `null`. |
 | `NOVA_MUSIC_FFMPEG` / `NOVA_MUSIC_FFPROBE` | `/usr/bin/...` | Chemins des binaires. |
+| `NOVA_MUSIC_YTDLP` | `/usr/bin/yt-dlp` | Binaire yt-dlp pour les sources en ligne (YouTube, Spotify, SoundCloud…). |
 
 ### `/etc/nova/nova.env` (backend NOVA)
 
@@ -123,6 +128,9 @@ Le moteur sauvegarde la file d'attente, le volume, la répétition et l'ordre al
 - Bibliothèque : exploration des dossiers, recherche par titre/artiste/album, filtrage par artiste, tri alphabétique ou par album, pochettes intégrées ou `cover.jpg`/`folder.jpg`, import de fichiers audio.
 - File d'attente : ajout simple ou multiple, lecture immédiate, suppression, déplacement (glisser-déposer), vidage, prochaine musique, sauvegarde après redémarrage, passage automatique.
 - Commandes : lecture/pause, précédent/suivant, arrêt, répéter une musique, répéter toute la file, aléatoire, volume.
+- **Sources en ligne** (section « Musiques en ligne ») : collez un lien YouTube, Spotify (titre ou playlist), SoundCloud ou un autre site géré par `yt-dlp`, ou tapez simplement le nom d'une chanson. Les résultats s'ajoutent à la file ou se lisent immédiatement, avec les mêmes commandes que les fichiers locaux et la sauvegarde de la file après redémarrage. Les pistes en ligne sont mémorisées dans `/var/lib/nova/music/online.json`.
+  - **Spotify** : l'audio Spotify est protégé par DRM et ne peut pas être lu directement. Le moteur lit les métadonnées publiques du lien (titre, artiste, pochette, durée) puis retrouve l'audio correspondant sur YouTube via `yt-dlp`. Les playlists/albums Spotify sont limités à 25 titres.
+  - **YouTube et autres sites** : le lien est résolu directement par `yt-dlp` (playlists limitées à 25 entrées) ; le flux audio est lu par ffmpeg sans téléchargement permanent.
 
 ---
 
@@ -148,6 +156,8 @@ Toutes les routes exigent la session NOVA (cookie) ; les mutations exigent aussi
 | POST | `/api/music/volume` | `music.manage` | Volume `{"volume": 0..100}`. |
 | POST | `/api/music/repeat` | `music.manage` | `{"mode": "off" \| "one" \| "all"}`. |
 | POST | `/api/music/shuffle` | `music.manage` | `{"enabled": true \| false}`. |
+| GET | `/api/music/online` | `music.view` | Dernières pistes en ligne mémorisées. |
+| POST | `/api/music/online/resolve` | `music.manage` | Résout `{"input": "lien ou titre"}` (YouTube, Spotify, SoundCloud…) et retourne `{"query", "tracks"}`. |
 | GET | `/api/music/status` | `music.view` | État complet (piste, position, file, volume, modes). |
 | WS | `/api/ws/music` | `music.view` | Messages `{"type":"music.status","data":{…}}` en temps réel. |
 
@@ -160,7 +170,8 @@ Les chemins de fichiers sont toujours **relatifs à `NOVA_MUSIC_ROOT`** ; les ch
 - **Authentification** : toutes les routes et le WebSocket passent par le système de sessions NOVA (cookie HttpOnly, CSRF, origine vérifiée).
 - **Permissions** : consultation avec `music.view`, contrôle avec `music.manage`.
 - **Chemins** : le moteur résout chaque chemin relatif dans le dossier autorisé (`realpath` vérifié, liens symboliques hors dossier refusés). Les noms d'import sont nettoyés et les extensions contrôlées.
-- **Aucune commande shell** : ffmpeg/ffprobe sont lancés avec des listes d'arguments fixes, jamais via un shell, et les noms de fichiers ne sont jamais interprétés.
+- **Aucune commande shell** : ffmpeg/ffprobe/yt-dlp sont lancés avec des listes d'arguments fixes, jamais via un shell, et les noms de fichiers ne sont jamais interprétés.
+- **Sources en ligne** : seules les URL `http(s)://` sont transmises à `yt-dlp` (le texte libre est préfixé par une recherche `ytsearch` interne, les entrées commençant par `-` sont refusées, les caractères de contrôle interdits, taille limitée à 300 caractères). Les pochettes distantes ne sont téléchargées que depuis une liste blanche de domaines d'images (`ytimg.com`, `spotifycdn.com`, `scdn.co`, `sndcdn.com`…), en HTTPS, avec taille et type contrôlés. `yt-dlp` est lancé avec `--no-config` et sans accès à d'autres arguments que ceux du moteur.
 - **Réseau** : le moteur écoute uniquement sur `127.0.0.1`, protégé par un jeton partagé à 64 caractères hexadécimaux. Aucun port supplémentaire n'est ouvert dans firewalld.
 - **Interface** : aucun état de lecture fictif ; l'interface affiche uniquement l'état réel du moteur.
 
@@ -176,3 +187,5 @@ Les chemins de fichiers sont toujours **relatifs à `NOVA_MUSIC_ROOT`** ; les ch
 | Bibliothèque vide | Dossier musical vide ou droits insuffisants | Vérifier `NOVA_MUSIC_ROOT`, `getfacl /home/nova-admin/Musique`, puis « Relancer l'analyse ». |
 | Le moteur redémarre en boucle | Jeton ou port invalide | Consulter `journalctl -u nova-music -n 100 --no-pager`. Le service refuse de démarrer sans jeton. |
 | Import refusé | Extension non prise en charge ou fichier trop gros | Utiliser mp3/wav/flac/ogg/opus/m4a/aac et respecter `NOVA_MUSIC_UPLOAD_MAX_MB`. |
+| « yt-dlp est introuvable sur le serveur » | Paquet `yt-dlp` absent | `sudo dnf install yt-dlp` puis `sudo systemctl restart nova-music.service` (ou vérifier `NOVA_MUSIC_YTDLP` dans `/etc/nova/music.env`). |
+| YouTube/Spotify échoue (« Source en ligne non prise en charge ou inaccessible ») | Lien privé/retiré, réseau du serveur bloqué, ou version de `yt-dlp` trop ancienne | Tester `yt-dlp --version`, mettre à jour `sudo dnf upgrade yt-dlp`, vérifier l'accès Internet du serveur ; pour Spotify, préférer un lien public de titre, d'album ou de playlist. |

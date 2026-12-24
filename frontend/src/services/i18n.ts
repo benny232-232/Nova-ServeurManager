@@ -386,6 +386,20 @@ const fr: Dict = {
   'music.cleared': 'File d\'attente vidée.',
   'music.scanned': 'Bibliothèque analysée : {count} morceaux.',
   'music.import.done': '{count} fichier(s) importé(s) dans la bibliothèque.',
+  'music.online.title': 'Musiques en ligne',
+  'music.online.subtitle': 'YouTube, Spotify, SoundCloud… : collez un lien ou cherchez un titre.',
+  'music.online.placeholder': 'Lien YouTube, Spotify, SoundCloud… ou titre d’une chanson',
+  'music.online.label': 'Lien ou titre à rechercher',
+  'music.online.action': 'Rechercher',
+  'music.online.searching': 'Recherche…',
+  'music.online.hint': 'Spotify passe par une recherche du titre sur YouTube (l’audio Spotify est protégé). Les playlists sont limitées à 25 titres.',
+  'music.online.results': 'Résultats',
+  'music.online.recent': 'Dernières pistes en ligne',
+  'music.online.found': '{count} musique(s) prête(s) à lire.',
+  'music.online.add_all': 'Tout ajouter à la file',
+  'music.online.play_now': 'Lire maintenant',
+  'music.online.add_queue': 'Ajouter à la file',
+  'music.online.error': 'Recherche en ligne impossible',
 };
 
 const en: Dict = {
@@ -772,6 +786,20 @@ const en: Dict = {
   'music.cleared': 'Queue cleared.',
   'music.scanned': 'Library scanned: {count} tracks.',
   'music.import.done': '{count} file(s) imported into the library.',
+  'music.online.title': 'Online music',
+  'music.online.subtitle': 'YouTube, Spotify, SoundCloud…: paste a link or search for a title.',
+  'music.online.placeholder': 'YouTube, Spotify, SoundCloud link… or song title',
+  'music.online.label': 'Link or title to search for',
+  'music.online.action': 'Search',
+  'music.online.searching': 'Searching…',
+  'music.online.hint': 'Spotify uses a YouTube search for the title (Spotify audio is protected). Playlists are limited to 25 tracks.',
+  'music.online.results': 'Results',
+  'music.online.recent': 'Recent online tracks',
+  'music.online.found': '{count} track(s) ready to play.',
+  'music.online.add_all': 'Add all to queue',
+  'music.online.play_now': 'Play now',
+  'music.online.add_queue': 'Add to queue',
+  'music.online.error': 'Online search failed',
 };
 
 const dictionaries: Record<Language, Dict> = { fr, en };

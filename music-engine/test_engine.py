@@ -17,7 +17,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from nova_music_engine import Config, MusicEngine, create_server
+from nova_music_engine import Config, Library, MusicEngine, create_server
 
 TOKEN = "jeton-test-moteur"
 
@@ -267,6 +267,120 @@ class EngineTests(unittest.TestCase):
         self.port = self.server.server_address[1]
         self.thread = threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
         self.thread.start()
+
+    # --- Sources en ligne
+    def test_online_without_ytdlp(self) -> None:
+        status, data = http(self.port, "GET", "/online")
+        self.assertEqual(status, 200)
+        self.assertEqual(data["tracks"], [])
+        status, data = http(self.port, "POST", "/online/resolve", {"input": "rick astley"})
+        self.assertEqual(status, 503)
+        self.assertIn("yt-dlp", data["detail"])
+        for payload in (
+            {"input": ""},
+            {"input": "   "},
+            {"input": "x" * 301},
+            {"input": "a\x00b"},
+            {"input": "-foo"},
+            {},
+        ):
+            status, _ = http(self.port, "POST", "/online/resolve", payload)
+            self.assertEqual(status, 400, payload)
+        # Un schéma non http(s) n'est jamais transmis comme URL : traité comme recherche.
+        status, _ = http(self.port, "POST", "/online/resolve", {"input": "file:///etc/passwd"})
+        self.assertEqual(status, 503)
+
+    def test_online_store_queue_and_cover_security(self) -> None:
+        url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        with self.engine.library.lock:
+            track = self.engine.library._register_online_locked(
+                url,
+                {
+                    "title": "Never Gonna Give You Up",
+                    "artist": "Rick Astley",
+                    "duration": 213.0,
+                    "thumbnail": "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg",
+                    "origin": "YouTube",
+                },
+            )
+        self.assertEqual(track["source"], "online")
+        self.assertTrue(track["path"].startswith("web:"))
+        self.assertEqual(self.engine.library.get_track(track["path"])["path"], track["path"])
+
+        status, data = http(self.port, "GET", "/online")
+        self.assertEqual(status, 200)
+        self.assertEqual(data["tracks"][0]["title"], "Never Gonna Give You Up")
+        self.assertEqual(data["tracks"][0]["origin"], "YouTube")
+
+        status, data = http(self.port, "POST", "/queue/add", {"paths": [track["path"]]})
+        self.assertEqual(status, 200)
+        self.assertEqual(data["queue"][0]["path"], track["path"])
+
+        status, data = http(self.port, "POST", "/play", {"path": track["path"]})
+        self.assertEqual(status, 200)
+        self.assertEqual(data["current"]["path"], track["path"])
+        # yt-dlp et ffmpeg sont absents dans ce test : l'état ne doit pas être « playing ».
+        self.assertNotEqual(data["state"], "playing")
+
+        # Pochette distante : hôte hors liste blanche refusé, aucun accès réseau local.
+        with self.engine.library.lock:
+            evil = self.engine.library._register_online_locked(
+                "https://example.invalid/video",
+                {"title": "Piège", "thumbnail": "https://127.0.0.1/secret.png"},
+            )
+        status, data = http(self.port, "GET", f"/cover?id={evil['id']}")
+        self.assertEqual(status, 404)
+        self.assertIn("pochette", data["detail"].lower())
+
+        # Persistance de la piste en ligne après rechargement du stockage.
+        lib2 = Library(self.config)
+        self.assertEqual(lib2.get_track(track["path"])["title"], "Never Gonna Give You Up")
+
+    @unittest.skipIf(os.name != "posix", "script factice exécutable : POSIX uniquement")
+    def test_online_resolve_with_fake_ytdlp(self) -> None:
+        payload = json.dumps(
+            {
+                "entries": [
+                    {
+                        "id": "abc123",
+                        "title": "Rick Astley - Never Gonna Give You Up",
+                        "uploader": "Rick Astley",
+                        "duration": 213,
+                        "url": "https://www.youtube.com/watch?v=abc123",
+                        "extractor_key": "Youtube",
+                        "thumbnails": [{"url": "https://i.ytimg.com/vi/abc123/hq.jpg"}],
+                    }
+                ]
+            }
+        )
+        fake = Path(self.tmp.name) / "yt-dlp"
+        fake.write_text(
+            "#!/bin/sh\n"
+            "for arg in \"$@\"; do\n"
+            "  if [ \"$arg\" = \"-g\" ]; then echo 'https://example.invalid/audio.webm'; exit 0; fi\n"
+            "done\n"
+            f"cat <<'JSON'\n{payload}\nJSON\n",
+            encoding="utf-8",
+        )
+        fake.chmod(0o755)
+        self.engine.library.ytdlp = str(fake)
+        self.engine.library.has_ytdlp = True
+        self.config.ytdlp = str(fake)
+
+        status, data = http(self.port, "POST", "/online/resolve", {"input": "rick astley"})
+        self.assertEqual(status, 200, data)
+        self.assertEqual(len(data["tracks"]), 1)
+        track = data["tracks"][0]
+        self.assertEqual(track["source"], "online")
+        self.assertEqual(track["artist"], "Rick Astley")
+        self.assertEqual(track["duration"], 213.0)
+        self.assertTrue(track["cover"])
+        self.assertEqual(track["path"], "web:" + track["path"].split(":", 1)[1])
+        self.assertEqual(self.engine.library.resolve_stream(track["path"]), "https://example.invalid/audio.webm")
+
+        status, data = http(self.port, "GET", "/online")
+        self.assertEqual(status, 200)
+        self.assertEqual(data["tracks"][0]["path"], track["path"])
 
 
 if __name__ == "__main__":

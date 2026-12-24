@@ -59,6 +59,11 @@ pub struct ShuffleRequest {
     pub enabled: bool,
 }
 
+#[derive(Deserialize)]
+pub struct OnlineResolveRequest {
+    pub input: String,
+}
+
 pub fn router() -> Router<SharedState> {
     Router::new()
         .route("/api/music/status", get(music_status))
@@ -78,6 +83,8 @@ pub fn router() -> Router<SharedState> {
         .route("/api/music/volume", post(music_volume))
         .route("/api/music/repeat", post(music_repeat))
         .route("/api/music/shuffle", post(music_shuffle))
+        .route("/api/music/online", get(music_online_list))
+        .route("/api/music/online/resolve", post(music_online_resolve))
 }
 
 /* ------------------------------------------------------------------ Aides moteur */
@@ -123,8 +130,21 @@ fn map_upstream(code: u16, bytes: &[u8]) -> ApiError {
 }
 
 async fn proxy_json(state: &SharedState, method: &str, path: &str, body: Option<Value>) -> ApiResult<Json<Value>> {
+    proxy_json_timeout(state, method, path, body, 20).await
+}
+
+async fn proxy_json_timeout(
+    state: &SharedState,
+    method: &str,
+    path: &str,
+    body: Option<Value>,
+    timeout_secs: u64,
+) -> ApiResult<Json<Value>> {
     ensure_enabled(state)?;
-    let client = http_client()?;
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(timeout_secs))
+        .build()
+        .map_err(|_| ApiError::internal("Client HTTP indisponible."))?;
     let method = reqwest::Method::from_bytes(method.as_bytes())
         .map_err(|_| ApiError::internal("Méthode HTTP invalide."))?;
     let mut request = with_token(state, client.request(method, engine_url(state, path)));
@@ -283,6 +303,33 @@ async fn music_shuffle(State(state): State<SharedState>, auth: Auth, body: Bytes
     auth.require("music.manage")?;
     let payload: ShuffleRequest = parse_body(&body)?;
     proxy_json(&state, "POST", "/shuffle", Some(json!({ "enabled": payload.enabled }))).await
+}
+
+/* ------------------------------------------------------------------ Sources en ligne */
+
+async fn music_online_list(State(state): State<SharedState>, auth: Auth) -> ApiResult<Json<Value>> {
+    auth.require("music.view")?;
+    proxy_json(&state, "GET", "/online", None).await
+}
+
+async fn music_online_resolve(
+    State(state): State<SharedState>,
+    auth: Auth,
+    body: Bytes,
+) -> ApiResult<Json<Value>> {
+    auth.require("music.manage")?;
+    let payload: OnlineResolveRequest = parse_body(&body)?;
+    let input = payload.input.trim();
+    if input.is_empty() {
+        return Err(ApiError::unprocessable("Recherche ou lien requis."));
+    }
+    if input.chars().count() > 300 {
+        return Err(ApiError::unprocessable("Recherche trop longue (300 caractères maximum)."));
+    }
+    if input.chars().any(|c| c.is_control()) {
+        return Err(ApiError::unprocessable("Texte invalide."));
+    }
+    proxy_json_timeout(&state, "POST", "/online/resolve", Some(json!({ "input": input })), 120).await
 }
 
 /* ------------------------------------------------------------------ Bibliothèque */

@@ -96,6 +96,9 @@ for helper in nova-ctl nova-power nova-dnf nova-backup-discord nova-restore-disc
 done
 
 step "Moteur musical (nova-music)"
+if ! command -v yt-dlp >/dev/null 2>&1; then
+  dnf install -y -q yt-dlp >/dev/null 2>&1 || true
+fi
 MUSIC_ENGINE_DIR="$INSTALL_DIR/music-engine"
 MUSIC_ENV_FILE="/etc/nova/music.env"
 MUSIC_DATA_DIR="/var/lib/nova/music"
@@ -128,9 +131,14 @@ NOVA_MUSIC_ENGINE_TOKEN=$MUSIC_TOKEN
 NOVA_MUSIC_OUTPUT=auto
 NOVA_MUSIC_FFMPEG=$(command -v ffmpeg 2>/dev/null || echo /usr/bin/ffmpeg)
 NOVA_MUSIC_FFPROBE=$(command -v ffprobe 2>/dev/null || echo /usr/bin/ffprobe)
+NOVA_MUSIC_YTDLP=$(command -v yt-dlp 2>/dev/null || echo /usr/bin/yt-dlp)
 EOF
   umask 022
   echo "$MUSIC_ENV_FILE créé."
+fi
+# Ajoute yt-dlp aux configurations existantes (sources en ligne) sans écraser le reste.
+if [[ -f "$MUSIC_ENV_FILE" ]] && ! grep -q '^NOVA_MUSIC_YTDLP=' "$MUSIC_ENV_FILE"; then
+  printf 'NOVA_MUSIC_YTDLP=%s\n' "$(command -v yt-dlp 2>/dev/null || echo /usr/bin/yt-dlp)" >> "$MUSIC_ENV_FILE"
 fi
 chown root:"$SERVICE_GROUP" "$MUSIC_ENV_FILE"
 chmod 0640 "$MUSIC_ENV_FILE"

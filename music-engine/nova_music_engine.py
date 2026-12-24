@@ -16,13 +16,16 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 import json
 import logging
 import mimetypes
 import os
 import random
+import re
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -32,10 +35,12 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.error import URLError
+from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.request import Request, urlopen
 
 ENGINE_NAME = "nova-music"
-ENGINE_VERSION = "1.0.0"
+ENGINE_VERSION = "1.1.0"
 APP_TITLE = "NOVA Music Engine"
 
 AUDIO_EXTENSIONS = {"mp3", "wav", "flac", "ogg", "opus", "m4a", "aac"}
@@ -48,6 +53,25 @@ HISTORY_LIMIT = 200
 MAX_BODY_BYTES = 2_000_000
 MAX_QUEUE_ADD = 500
 LIBRARY_SORT_FIELDS = ("title", "artist", "album", "path", "modified")
+
+# --- Sources en ligne (YouTube, Spotify, SoundCloud… via yt-dlp) ---
+ONLINE_PREFIX = "web:"
+ONLINE_LIMIT = 2000
+ONLINE_LIST_LIMIT = 100
+ONLINE_SEARCH_LIMIT = 10
+ONLINE_PLAYLIST_LIMIT = 25
+ONLINE_INPUT_MAX = 300
+MAX_COVER_BYTES = 3_000_000
+USER_AGENT = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+)
+SPOTIFY_HOSTS = ("open.spotify.com", "spotify.link", "play.spotify.com", "embed.spotify.com")
+THUMBNAIL_HOST_SUFFIXES = (
+    ".ytimg.com", ".ggpht.com", ".googleusercontent.com", ".scdn.co",
+    ".spotifycdn.com", ".sndcdn.com", ".bcbits.com", ".dzcdn.net",
+    ".mzstatic.com", ".apple.com",
+)
 
 log = logging.getLogger("nova-music")
 
@@ -76,6 +100,7 @@ class Config:
     token: str = ""
     ffmpeg: str = "ffmpeg"
     ffprobe: str = "ffprobe"
+    ytdlp: str = "yt-dlp"
     output: str = "auto"
 
     @classmethod
@@ -104,6 +129,7 @@ class Config:
             token=env("NOVA_MUSIC_ENGINE_TOKEN", ""),
             ffmpeg=env("NOVA_MUSIC_FFMPEG", "ffmpeg"),
             ffprobe=env("NOVA_MUSIC_FFPROBE", "ffprobe"),
+            ytdlp=env("NOVA_MUSIC_YTDLP", "yt-dlp"),
             output=output,
         )
 
@@ -164,6 +190,20 @@ def track_id(rel: str) -> str:
     return hashlib.sha1(rel.encode("utf-8")).hexdigest()[:16]
 
 
+def online_path(url: str) -> str:
+    """Chemin logique d'une piste en ligne (jamais un fichier local)."""
+    return ONLINE_PREFIX + hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+
+
+def is_online_path(value: object) -> bool:
+    return (
+        isinstance(value, str)
+        and value.startswith(ONLINE_PREFIX)
+        and len(value) == len(ONLINE_PREFIX) + 16
+        and all(ch in "0123456789abcdef" for ch in value[len(ONLINE_PREFIX):])
+    )
+
+
 # --------------------------------------------------------------------------- Bibliothèque
 
 class Library:
@@ -175,15 +215,20 @@ class Library:
         self.data_dir = config.data_dir
         self.ffprobe = config.ffprobe
         self.ffmpeg = config.ffmpeg
+        self.ytdlp = config.ytdlp
         self.has_ffprobe = binary_available(config.ffprobe)
         self.has_ffmpeg = binary_available(config.ffmpeg)
+        self.has_ytdlp = binary_available(config.ytdlp)
         self.lock = threading.RLock()
         self.files: dict[str, tuple[float, int]] = {}
         self.cache: dict[str, dict] = {}
         self.id_map: dict[str, str] = {}
         self._last_check: float | None = None
         self.cache_path = config.data_dir / "library.json"
+        self.online: dict[str, dict] = {}
+        self.online_file = config.data_dir / "online.json"
         self._load_cache()
+        self._load_online()
 
     # --- Cache disque
     def _load_cache(self) -> None:
@@ -212,6 +257,112 @@ class Library:
             os.replace(tmp, self.cache_path)
         except OSError as exc:
             log.warning("Cache bibliothèque non enregistré : %s", exc)
+
+    # --- Sources en ligne (persistées dans online.json)
+    def _load_online(self) -> None:
+        try:
+            data = json.loads(self.online_file.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return
+        except (OSError, ValueError) as exc:
+            log.warning("Cache des sources en ligne illisible (%s) : ignoré.", exc)
+            return
+        if not isinstance(data, dict):
+            return
+        for path, entry in data.items():
+            if not is_online_path(path) or not isinstance(entry, dict):
+                continue
+            url = entry.get("url")
+            title = entry.get("title")
+            if not isinstance(url, str) or not url.startswith(("http://", "https://")):
+                continue
+            if not isinstance(title, str) or not title:
+                continue
+            try:
+                duration = max(0.0, float(entry.get("duration") or 0.0))
+            except (TypeError, ValueError):
+                duration = 0.0
+            self.online[path] = {
+                "url": url,
+                "title": title[:300],
+                "artist": entry.get("artist") if isinstance(entry.get("artist"), str) else None,
+                "album": entry.get("album") if isinstance(entry.get("album"), str) else None,
+                "duration": duration,
+                "thumbnail": entry.get("thumbnail") if isinstance(entry.get("thumbnail"), str) else None,
+                "origin": entry.get("origin") if isinstance(entry.get("origin"), str) else "web",
+            }
+        if len(self.online) > ONLINE_LIMIT:
+            for path in list(self.online.keys())[: len(self.online) - ONLINE_LIMIT]:
+                self.online.pop(path, None)
+
+    def _save_online_locked(self) -> None:
+        try:
+            self.data_dir.mkdir(parents=True, exist_ok=True)
+            tmp = self.online_file.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self.online, ensure_ascii=False), encoding="utf-8")
+            os.replace(tmp, self.online_file)
+        except OSError as exc:
+            log.warning("Sources en ligne non enregistrées : %s", exc)
+
+    def _online_track_locked(self, path: str) -> dict:
+        entry = self.online.get(path)
+        if not isinstance(entry, dict):
+            raise EngineError(404, "Musique en ligne introuvable.")
+        return {
+            "id": track_id(path),
+            "path": path,
+            "title": entry["title"],
+            "artist": entry.get("artist"),
+            "album": entry.get("album"),
+            "duration": float(entry.get("duration") or 0.0),
+            "format": "web",
+            "size": 0,
+            "modified": None,
+            "cover": bool(entry.get("thumbnail")),
+            "source": "online",
+            "origin": entry.get("origin") or "web",
+        }
+
+    def _register_online_locked(self, url: str, meta: dict) -> dict:
+        """Enregistre (ou met à jour) une piste en ligne et retourne sa vue publique."""
+        url = url.strip()
+        path = online_path(url)
+        title_raw = meta.get("title")
+        title = str(title_raw).strip()[:300] if title_raw else url
+        if not title:
+            title = url
+        artist = meta.get("artist")
+        artist = str(artist).strip()[:200] if isinstance(artist, str) and artist.strip() else None
+        album = meta.get("album")
+        album = str(album).strip()[:200] if isinstance(album, str) and album.strip() else None
+        try:
+            duration = max(0.0, round(float(meta.get("duration") or 0.0), 3))
+        except (TypeError, ValueError):
+            duration = 0.0
+        thumb = meta.get("thumbnail")
+        thumbnail = thumb if isinstance(thumb, str) and thumb.startswith("https://") else None
+        origin = meta.get("origin")
+        origin = str(origin).strip()[:40] if isinstance(origin, str) and origin.strip() else "web"
+        self.online.pop(path, None)
+        self.online[path] = {
+            "url": url,
+            "title": title,
+            "artist": artist,
+            "album": album,
+            "duration": duration,
+            "thumbnail": thumbnail,
+            "origin": origin,
+        }
+        while len(self.online) > ONLINE_LIMIT:
+            self.online.pop(next(iter(self.online)), None)
+        self._save_online_locked()
+        return self._online_track_locked(path)
+
+    def list_online(self) -> dict:
+        with self.lock:
+            paths = list(self.online.keys())[-ONLINE_LIST_LIMIT:]
+            tracks = [self._online_track_locked(path) for path in reversed(paths) if path in self.online]
+            return {"tracks": tracks, "total": len(self.online)}
 
     # --- Sécurité des chemins
     def inside_root(self, full: str) -> bool:
@@ -406,9 +557,13 @@ class Library:
             "size": size,
             "modified": modified,
             "cover": meta.get("cover_kind") is not None,
+            "source": "local",
         }
 
     def get_track(self, rel: object) -> dict:
+        if isinstance(rel, str) and rel.startswith(ONLINE_PREFIX):
+            with self.lock:
+                return self._online_track_locked(rel)
         norm, _full = self.resolve_path(rel)
         self.ensure_scanned()
         with self.lock:
@@ -520,6 +675,402 @@ class Library:
             "limit_hit": limit_hit,
         }
 
+    # --- Sources en ligne : résolution via yt-dlp (YouTube, Spotify, SoundCloud…)
+    def _http_get(self, url: str, timeout: int = 15, limit: int = 2_000_000) -> tuple[bytes, str]:
+        req = Request(
+            url,
+            headers={
+                "User-Agent": USER_AGENT,
+                "Accept-Language": "fr-FR,fr;q=0.8,en;q=0.6",
+            },
+        )
+        try:
+            with urlopen(req, timeout=timeout) as resp:
+                data = resp.read(limit + 1)
+                ctype = resp.headers.get("Content-Type", "")
+        except (OSError, URLError, ValueError):
+            raise EngineError(502, "Source en ligne inaccessible.")
+        if len(data) > limit:
+            raise EngineError(502, "Réponse de la source en ligne trop volumineuse.")
+        return data, ctype
+
+    def _run_ytdlp(self, args: list[str], timeout: int = 60) -> subprocess.CompletedProcess:
+        if not self.has_ytdlp:
+            raise EngineError(
+                503,
+                "yt-dlp est introuvable sur le serveur. Installez-le (sudo dnf install yt-dlp) "
+                "puis redémarrez nova-music.service.",
+            )
+        cmd = [
+            self.ytdlp, "--no-config", "--ignore-config", "--no-warnings",
+            "--socket-timeout", "15", *args,
+        ]
+        try:
+            return subprocess.run(
+                cmd, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL
+            )
+        except subprocess.TimeoutExpired:
+            raise EngineError(504, "La source en ligne met trop de temps à répondre.")
+        except OSError as exc:
+            raise EngineError(503, f"Impossible de lancer yt-dlp : {exc}")
+
+    def _ytdlp_entries(self, target: str, timeout: int = 60) -> tuple[list[dict], str | None]:
+        """Résout une URL ou une recherche ytsearchN: sans télécharger l'audio."""
+        proc = self._run_ytdlp(
+            [
+                "--flat-playlist", "--dump-single-json",
+                "--playlist-end", str(ONLINE_PLAYLIST_LIMIT),
+                "--", target,
+            ],
+            timeout=timeout,
+        )
+        if proc.returncode != 0 or not proc.stdout.strip():
+            raise EngineError(422, "Source en ligne non prise en charge ou inaccessible.")
+        try:
+            data = json.loads(proc.stdout)
+        except ValueError:
+            raise EngineError(502, "Réponse yt-dlp invalide.")
+        if not isinstance(data, dict):
+            raise EngineError(502, "Réponse yt-dlp invalide.")
+        playlist_title = data.get("title")
+        if not isinstance(playlist_title, str) or not playlist_title.strip():
+            playlist_title = None
+        raw_entries = data.get("entries")
+        if isinstance(raw_entries, list):
+            entries = [entry for entry in raw_entries if isinstance(entry, dict)][:ONLINE_PLAYLIST_LIMIT]
+            return entries, playlist_title
+        return [data], None
+
+    @staticmethod
+    def _entry_meta(entry: dict, origin_default: str = "web", album: str | None = None) -> dict | None:
+        url = entry.get("webpage_url") or entry.get("url")
+        if not isinstance(url, str) or not url.startswith(("http://", "https://")):
+            video_id = entry.get("id")
+            if isinstance(video_id, str) and entry.get("ie_key") == "Youtube":
+                url = f"https://www.youtube.com/watch?v={video_id}"
+            else:
+                return None
+        title = entry.get("title") or entry.get("fulltitle") or url
+        artist = (
+            entry.get("artist") or entry.get("creator") or entry.get("uploader")
+            or entry.get("channel") or None
+        )
+        thumbnail = entry.get("thumbnail")
+        if not isinstance(thumbnail, str):
+            thumbnail = None
+            thumbs = entry.get("thumbnails")
+            if isinstance(thumbs, list):
+                for thumb in reversed(thumbs):
+                    if isinstance(thumb, dict) and isinstance(thumb.get("url"), str):
+                        thumbnail = thumb["url"]
+                        break
+        try:
+            duration = max(0.0, float(entry.get("duration") or 0.0))
+        except (TypeError, ValueError):
+            duration = 0.0
+        origin = entry.get("extractor_key") or origin_default
+        return {
+            "url": url,
+            "title": title,
+            "artist": artist,
+            "album": entry.get("album") or album,
+            "duration": duration,
+            "thumbnail": thumbnail,
+            "origin": origin,
+        }
+
+    @staticmethod
+    def _spotify_entity(html: str) -> dict:
+        match = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
+        if not match:
+            return {}
+        try:
+            data = json.loads(match.group(1))
+            entity = data["props"]["pageProps"]["state"]["data"]["entity"]
+        except (ValueError, KeyError, TypeError):
+            return {}
+        return entity if isinstance(entity, dict) else {}
+
+    @staticmethod
+    def _entity_cover(entity: dict) -> str | None:
+        cover = entity.get("coverArt")
+        if isinstance(cover, dict) and isinstance(cover.get("sources"), list):
+            for source in cover["sources"]:
+                if (
+                    isinstance(source, dict)
+                    and isinstance(source.get("url"), str)
+                    and source["url"].startswith("https://")
+                ):
+                    return source["url"]
+        return None
+
+    @staticmethod
+    def _spotify_seconds(value: object) -> float:
+        try:
+            number = float(value)  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            return 0.0
+        if number > 10_000:  # Spotify exprime les durées en millisecondes
+            number /= 1000.0
+        return max(0.0, round(number, 3))
+
+    def _match_online_item(self, item: dict) -> dict | None:
+        """Retrouve l'audio d'un titre (ex. Spotify) via une recherche YouTube."""
+        query = " ".join(part for part in (item.get("artist"), item.get("title")) if part).strip()
+        if not query:
+            return None
+        try:
+            entries, _ = self._ytdlp_entries("ytsearch1:" + query, timeout=45)
+        except EngineError:
+            return None
+        for entry in entries:
+            meta = self._entry_meta(entry, "YouTube")
+            if meta is None:
+                continue
+            meta.update(
+                {
+                    "title": item["title"],
+                    "artist": item.get("artist"),
+                    "album": item.get("album"),
+                    "duration": item.get("duration") or meta.get("duration"),
+                    "thumbnail": item.get("thumbnail") or meta.get("thumbnail"),
+                    "origin": "Spotify",
+                }
+            )
+            with self.lock:
+                return self._register_online_locked(meta.pop("url"), meta)
+        return None
+
+    def _resolve_spotify(self, url: str) -> list[dict]:
+        """Spotify est protégé par DRM : on lit les métadonnées publiques et on
+        retrouve l'audio correspondant sur YouTube via yt-dlp."""
+        oembed: dict = {}
+        try:
+            raw, _ = self._http_get(
+                "https://open.spotify.com/oembed?" + urlencode({"url": url}),
+                timeout=15, limit=500_000,
+            )
+            parsed = json.loads(raw.decode("utf-8"))
+            if isinstance(parsed, dict):
+                oembed = parsed
+        except (EngineError, ValueError, UnicodeDecodeError):
+            oembed = {}
+        thumb = oembed.get("thumbnail_url")
+        thumb = thumb if isinstance(thumb, str) and thumb.startswith("https://") else None
+        embed_url = oembed.get("iframe_url")
+        if not isinstance(embed_url, str) or not embed_url.startswith("https://open.spotify.com/embed/"):
+            raise EngineError(422, "Lien Spotify non reconnu.")
+        embed_url = embed_url.split("?", 1)[0]
+        entity: dict = {}
+        for _attempt in range(2):
+            try:
+                html, _ = self._http_get(embed_url, timeout=15, limit=1_500_000)
+                entity = self._spotify_entity(html.decode("utf-8", "replace"))
+            except EngineError:
+                entity = {}
+            if entity:
+                break
+        cover = self._entity_cover(entity) or thumb
+        name = entity.get("name") or entity.get("title") or oembed.get("title")
+        items: list[dict] = []
+        track_list = entity.get("trackList")
+        if isinstance(track_list, list) and track_list:
+            for entry in track_list[:ONLINE_PLAYLIST_LIMIT]:
+                if not isinstance(entry, dict):
+                    continue
+                title = entry.get("title") or entry.get("name")
+                if not isinstance(title, str) or not title.strip():
+                    continue
+                artist = entry.get("subtitle")
+                if isinstance(artist, str):
+                    artist = artist.replace("\u00a0", " ").strip() or None
+                items.append(
+                    {
+                        "title": title.strip(),
+                        "artist": artist,
+                        "album": str(name).strip() if name else None,
+                        "duration": self._spotify_seconds(entry.get("duration")),
+                        "thumbnail": self._entity_cover(entry) or cover,
+                    }
+                )
+        elif isinstance(name, str) and name.strip():
+            artists = entity.get("artists")
+            names: list[str] = []
+            if isinstance(artists, list):
+                for artist in artists:
+                    if (
+                        isinstance(artist, dict)
+                        and isinstance(artist.get("name"), str)
+                        and artist["name"].strip()
+                    ):
+                        names.append(artist["name"].strip())
+            items.append(
+                {
+                    "title": name.strip(),
+                    "artist": ", ".join(names) or None,
+                    "album": None,
+                    "duration": self._spotify_seconds(entity.get("duration")),
+                    "thumbnail": cover,
+                }
+            )
+        if not items:
+            raise EngineError(422, "Lien Spotify non reconnu ou vide.")
+        with ThreadPoolExecutor(max_workers=4, thread_name_prefix="music-spotify") as pool:
+            resolved = list(pool.map(self._match_online_item, items))
+        tracks = [track for track in resolved if track is not None]
+        if not tracks:
+            raise EngineError(404, "Aucune source audio trouvée pour ce lien Spotify.")
+        return tracks
+
+    def _resolve_generic_url(self, url: str) -> list[dict]:
+        entries, playlist_title = self._ytdlp_entries(url, timeout=60)
+        album = playlist_title if len(entries) > 1 else None
+        tracks: list[dict] = []
+        for entry in entries:
+            meta = self._entry_meta(entry, "web", album=album)
+            if meta is None:
+                continue
+            with self.lock:
+                tracks.append(self._register_online_locked(meta.pop("url"), meta))
+        if not tracks:
+            raise EngineError(422, "Aucune musique trouvée pour ce lien.")
+        return tracks
+
+    def resolve_online(self, raw: object) -> dict:
+        """Résout un lien (YouTube, Spotify, SoundCloud…) ou une recherche texte."""
+        if not isinstance(raw, str):
+            raise EngineError(400, "Recherche ou lien requis.")
+        text = raw.strip()
+        if not text:
+            raise EngineError(400, "Recherche ou lien requis.")
+        if len(text) > ONLINE_INPUT_MAX:
+            raise EngineError(400, f"Recherche trop longue ({ONLINE_INPUT_MAX} caractères maximum).")
+        if any(ord(ch) < 32 or ord(ch) == 127 for ch in text):
+            raise EngineError(400, "Texte invalide.")
+        if text.startswith("spotify:"):
+            parts = text.split(":")
+            if len(parts) == 3 and parts[1] in ("track", "album", "playlist", "artist", "episode", "show") and parts[2].isalnum():
+                text = f"https://open.spotify.com/{parts[1]}/{parts[2]}"
+        if text.lower().startswith(("http://", "https://")):
+            parsed = urlsplit(text)
+            host = (parsed.hostname or "").lower()
+            if parsed.scheme not in ("http", "https") or not host:
+                raise EngineError(400, "Lien invalide.")
+            if host in SPOTIFY_HOSTS:
+                tracks = self._resolve_spotify(text)
+            else:
+                if not self._url_host_public(host):
+                    raise EngineError(400, "Lien invalide ou adresse locale interdite.")
+                tracks = self._resolve_generic_url(text)
+        else:
+            if text.startswith("-"):
+                raise EngineError(400, "Recherche invalide.")
+            entries, _ = self._ytdlp_entries(
+                "ytsearch" + str(ONLINE_SEARCH_LIMIT) + ":" + text, timeout=60
+            )
+            tracks = []
+            for entry in entries:
+                meta = self._entry_meta(entry, "YouTube")
+                if meta is None:
+                    continue
+                with self.lock:
+                    tracks.append(self._register_online_locked(meta.pop("url"), meta))
+            if not tracks:
+                raise EngineError(404, "Aucun résultat trouvé.")
+        return {"query": text, "tracks": tracks}
+
+    def resolve_stream(self, path: str) -> str:
+        """Retourne l'URL de flux audio directe d'une piste en ligne (via yt-dlp)."""
+        with self.lock:
+            entry = self.online.get(path)
+        if not isinstance(entry, dict):
+            raise EngineError(404, "Musique en ligne introuvable.")
+        proc = self._run_ytdlp(
+            ["-f", "bestaudio/best", "-g", "--no-playlist", "--", entry["url"]], timeout=45
+        )
+        if proc.returncode != 0:
+            raise EngineError(502, "Flux audio indisponible pour cette source en ligne.")
+        for line in proc.stdout.splitlines():
+            line = line.strip()
+            if line.startswith(("http://", "https://")):
+                return line
+        raise EngineError(502, "Flux audio introuvable pour cette source en ligne.")
+
+    def _online_cover(self, tid: str) -> tuple[bytes, str]:
+        with self.lock:
+            entry = None
+            for path, item in self.online.items():
+                if track_id(path) == tid:
+                    entry = item
+                    break
+        if not isinstance(entry, dict):
+            raise EngineError(404, "Pochette introuvable.")
+        thumbnail = entry.get("thumbnail")
+        if not isinstance(thumbnail, str) or not thumbnail.startswith("https://"):
+            raise EngineError(404, "Aucune pochette pour cette musique.")
+        covers_dir = self.data_dir / "covers"
+        for ext, mime in (("jpg", "image/jpeg"), ("png", "image/png"), ("webp", "image/webp")):
+            cached = covers_dir / f"{tid}.{ext}"
+            if cached.is_file() and 0 < cached.stat().st_size <= MAX_COVER_BYTES:
+                return cached.read_bytes(), mime
+        parsed = urlsplit(thumbnail)
+        host = (parsed.hostname or "").lower()
+        if parsed.scheme != "https" or not host or not self._thumbnail_host_allowed(host):
+            raise EngineError(404, "Source de pochette non autorisée.")
+        try:
+            req = Request(thumbnail, headers={"User-Agent": USER_AGENT})
+            with urlopen(req, timeout=10) as resp:
+                final_host = (urlsplit(resp.geturl()).hostname or "").lower()
+                if not self._thumbnail_host_allowed(final_host):
+                    raise EngineError(404, "Source de pochette non autorisée.")
+                ctype = resp.headers.get("Content-Type", "").split(";")[0].strip().lower()
+                if not ctype.startswith("image/"):
+                    raise EngineError(404, "Pochette distante invalide.")
+                data = resp.read(MAX_COVER_BYTES + 1)
+        except EngineError:
+            raise
+        except (OSError, URLError, ValueError):
+            raise EngineError(404, "Pochette distante indisponible.")
+        if not data or len(data) > MAX_COVER_BYTES:
+            raise EngineError(404, "Pochette distante invalide.")
+        ext = "png" if ctype == "image/png" else "webp" if ctype == "image/webp" else "jpg"
+        try:
+            covers_dir.mkdir(parents=True, exist_ok=True)
+            tmp = covers_dir / f".{tid}.{os.getpid()}.{threading.get_ident()}.tmp"
+            tmp.write_bytes(data)
+            os.replace(tmp, covers_dir / f"{tid}.{ext}")
+        except OSError:
+            pass
+        return data, ctype
+
+    @staticmethod
+    def _thumbnail_host_allowed(host: str) -> bool:
+        if not host:
+            return False
+        return any(host == suffix.lstrip(".") or host.endswith(suffix) for suffix in THUMBNAIL_HOST_SUFFIXES)
+
+    @staticmethod
+    def _url_host_public(host: str) -> bool:
+        """Refuse les adresses locales/privées pour éviter d'utiliser yt-dlp comme SSRF."""
+        if not host or host == "localhost" or host.endswith(
+            (".localhost", ".local", ".internal", ".lan", ".home.arpa")
+        ):
+            return False
+        try:
+            infos = socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP)
+        except OSError:
+            return False
+        if not infos:
+            return False
+        for info in infos:
+            try:
+                address = ipaddress.ip_address(info[4][0])
+            except ValueError:
+                return False
+            if not address.is_global:
+                return False
+        return True
+
     # --- Pochettes
     def cover(self, tid: str) -> tuple[bytes, str]:
         if not isinstance(tid, str) or not tid or len(tid) > 64:
@@ -532,7 +1083,7 @@ class Library:
             with self.lock:
                 rel = self.id_map.get(tid)
         if rel is None:
-            raise EngineError(404, "Pochette introuvable.")
+            return self._online_cover(tid)
         self._ensure_probed({rel})
         with self.lock:
             entry = self.cache.get(rel) or {}
@@ -758,23 +1309,36 @@ class Player:
             self.position_base = 0.0
             self._save_state_locked()
             return
-        try:
-            _norm, full = self.library.resolve_path(self.current["path"])
-        except EngineError as exc:
-            self.error = exc.detail
-            self.state = "stopped"
-            self.position_base = 0.0
-            self._save_state_locked()
-            return
+        online = is_online_path(self.current.get("path"))
+        if online:
+            try:
+                source = self.library.resolve_stream(self.current["path"])
+            except EngineError as exc:
+                self.error = exc.detail
+                self.state = "stopped"
+                self.position_base = 0.0
+                self._save_state_locked()
+                return
+        else:
+            try:
+                _norm, source = self.library.resolve_path(self.current["path"])
+            except EngineError as exc:
+                self.error = exc.detail
+                self.state = "stopped"
+                self.position_base = 0.0
+                self._save_state_locked()
+                return
         out = self.output_mode
         volume = max(0, min(100, int(self.volume))) / 100.0
         cmd = [self.config.ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin"]
+        if online:
+            cmd += ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5"]
         if out == "null":
             cmd.append("-re")
         if start_pos > 0.05:
             cmd += ["-ss", f"{start_pos:.3f}"]
         cmd += [
-            "-i", full, "-map", "0:a:0", "-vn",
+            "-i", source, "-map", "0:a:0", "-vn",
             "-af", f"volume={volume:.2f}",
         ]
         if out == "pulse":
@@ -1108,7 +1672,14 @@ class MusicEngine:
             "root_exists": os.path.isdir(self.library.root_real),
             "ffmpeg": self.library.has_ffmpeg,
             "ffprobe": self.library.has_ffprobe,
+            "ytdlp": self.library.has_ytdlp,
         }
+
+    def resolve_online(self, body: dict) -> dict:
+        return self.library.resolve_online(body.get("input"))
+
+    def list_online(self) -> dict:
+        return self.library.list_online()
 
     def rescan(self) -> dict:
         self.library.ensure_scanned(force=True)
@@ -1137,6 +1708,7 @@ class MusicEngine:
             "/queue/add": player.queue_add,
             "/queue/remove": player.queue_remove,
             "/queue/reorder": player.queue_reorder,
+            "/online/resolve": self.resolve_online,
         }
         handler = routes.get(path)
         if handler is None:
@@ -1226,6 +1798,8 @@ class MusicHandler(BaseHTTPRequestHandler):
                     self._send_json(200, self.engine.player.queue_view())
                 elif route == "/library":
                     self._send_json(200, self.engine.library_list(query))
+                elif route == "/online":
+                    self._send_json(200, self.engine.list_online())
                 elif route == "/cover":
                     data, ctype = self.engine.cover(query.get("id", ""))
                     self._send_bytes(200, data, ctype)

@@ -64,6 +64,10 @@ class ShuffleRequest(BaseModel):
     enabled: bool
 
 
+class OnlineResolveRequest(BaseModel):
+    input: str = Field(min_length=1, max_length=300)
+
+
 class _UploadTooLarge(Exception):
     pass
 
@@ -89,13 +93,14 @@ async def _engine_call(
     *,
     json_body: dict | None = None,
     params: dict[str, str] | None = None,
+    timeout: float = 20.0,
 ) -> httpx.Response:
     """Envoie une requête au moteur local. Lève 424/503 si le moteur est indisponible."""
     _require_enabled()
     settings = get_settings()
     base = settings.music_engine_url.rstrip("/")
     try:
-        async with httpx.AsyncClient(timeout=20.0, base_url=base, headers=_engine_headers()) as client:
+        async with httpx.AsyncClient(timeout=timeout, base_url=base, headers=_engine_headers()) as client:
             return await client.request(method, path, json=json_body, params=params)
     except httpx.HTTPError:
         raise HTTPException(status_code=503, detail=ENGINE_UNAVAILABLE)
@@ -121,8 +126,9 @@ async def _engine_json(
     *,
     json_body: dict | None = None,
     params: dict[str, str] | None = None,
+    timeout: float = 20.0,
 ) -> dict:
-    response = await _engine_call(method, path, json_body=json_body, params=params)
+    response = await _engine_call(method, path, json_body=json_body, params=params, timeout=timeout)
     if not response.is_success:
         raise _engine_error(response)
     try:
@@ -247,6 +253,27 @@ async def set_shuffle(
     auth: AuthContext = Depends(require_permission("music.manage")),
 ):
     return await _engine_json("POST", "/shuffle", json_body={"enabled": payload.enabled})
+
+
+# --------------------------------------------------------------------------- Sources en ligne
+
+
+@router.get("/online")
+async def online_list(auth: AuthContext = Depends(require_permission("music.view"))):
+    return await _engine_json("GET", "/online")
+
+
+@router.post("/online/resolve")
+async def online_resolve(
+    payload: OnlineResolveRequest,
+    auth: AuthContext = Depends(require_permission("music.manage")),
+):
+    text = payload.input.strip()
+    if not text:
+        raise HTTPException(status_code=400, detail="Recherche ou lien requis.")
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in text):
+        raise HTTPException(status_code=400, detail="Texte invalide.")
+    return await _engine_json("POST", "/online/resolve", json_body={"input": text}, timeout=120.0)
 
 
 # --------------------------------------------------------------------------- Bibliothèque

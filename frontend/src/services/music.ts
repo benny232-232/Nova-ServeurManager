@@ -11,8 +11,22 @@ export interface MusicTrack {
   duration: number;
   format: string;
   size: number;
-  modified: string;
+  modified: string | null;
   cover: boolean;
+  /** Origine de la piste : fichier local du serveur ou source en ligne (YouTube, Spotify…). */
+  source?: 'local' | 'online';
+  /** Service d'origine pour une piste en ligne (YouTube, Spotify, SoundCloud…). */
+  origin?: string | null;
+}
+
+export interface MusicOnlineList {
+  tracks: MusicTrack[];
+  total: number;
+}
+
+export interface MusicOnlineResolve {
+  query: string;
+  tracks: MusicTrack[];
 }
 
 export type MusicPlaybackState = 'stopped' | 'playing' | 'paused';
@@ -98,6 +112,10 @@ export const musicApi = {
   volume: (volume: number) => api<MusicStatus>('/music/volume', { method: 'POST', json: { volume } }),
   repeat: (mode: MusicRepeatMode) => api<MusicStatus>('/music/repeat', { method: 'POST', json: { mode } }),
   shuffle: (enabled: boolean) => api<MusicStatus>('/music/shuffle', { method: 'POST', json: { enabled } }),
+
+  online: () => api<MusicOnlineList>('/music/online'),
+  onlineResolve: (input: string) =>
+    api<MusicOnlineResolve>('/music/online/resolve', { method: 'POST', json: { input } }),
 };
 
 /** URL de la pochette d'une piste (servie par le backend NOVA, authentifiée par cookie). */

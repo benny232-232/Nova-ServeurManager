@@ -7,6 +7,7 @@ import {
   ChevronUp,
   Disc3,
   FolderOpen,
+  Globe,
   GripVertical,
   ListMusic,
   ListPlus,
@@ -159,6 +160,13 @@ export default function MusicPage() {
   const [importing, setImporting] = useState<{ done: number; total: number } | null>(null);
   const importInputRef = useRef<HTMLInputElement | null>(null);
 
+  /* --- Sources en ligne (YouTube, Spotify, SoundCloud…) --- */
+  const [onlineInput, setOnlineInput] = useState('');
+  const [onlineResults, setOnlineResults] = useState<MusicTrack[]>([]);
+  const [onlineStored, setOnlineStored] = useState<MusicTrack[]>([]);
+  const [onlineLoading, setOnlineLoading] = useState(false);
+  const [onlineError, setOnlineError] = useState<string | null>(null);
+
   /* --- Glisser-déposer de la file --- */
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
@@ -235,6 +243,19 @@ export default function MusicPage() {
   useEffect(() => {
     void loadLibrary();
   }, [loadLibrary]);
+
+  const loadOnline = useCallback(async () => {
+    try {
+      const response = await musicApi.online();
+      setOnlineStored(response.tracks);
+    } catch {
+      // Section secondaire : une erreur ici ne bloque pas le lecteur.
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadOnline();
+  }, [loadOnline]);
 
   /* Recherche débouncée */
   useEffect(() => {
@@ -459,6 +480,26 @@ export default function MusicPage() {
     setSelected(new Set());
   };
 
+  /* ---------------------------------------------------------------- Sources en ligne */
+  const resolveOnline = async () => {
+    const input = onlineInput.trim();
+    if (!input || !canManage || onlineLoading) return;
+    setOnlineLoading(true);
+    setOnlineError(null);
+    setError(null);
+    setFeedback(null);
+    try {
+      const response = await musicApi.onlineResolve(input);
+      setOnlineResults(response.tracks);
+      if (response.tracks.length > 0) setFeedback(t('music.online.found', { count: response.tracks.length }));
+      void loadOnline();
+    } catch (err) {
+      setOnlineError(errorMessage(err));
+    } finally {
+      setOnlineLoading(false);
+    }
+  };
+
   /* ---------------------------------------------------------------- Valeurs dérivées */
   const duration = status?.duration ?? 0;
   const elapsed = useMemo(() => {
@@ -486,6 +527,9 @@ export default function MusicPage() {
 
   const libraryRoot = library?.root ?? '';
   const folderBreadcrumb = folderPath ? folderPath.split('/').filter(Boolean) : [];
+
+  const onlineList = onlineResults.length > 0 ? onlineResults : onlineStored;
+  const onlineIsResults = onlineResults.length > 0;
 
   const playerDisabled = !canManage || !status || busy !== null;
   const controlsDisabled = !canManage || !status || busy !== null;
@@ -638,6 +682,9 @@ export default function MusicPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge tone="muted">{status.current.format.toUpperCase()}</Badge>
+                    {status.current.source === 'online' && (
+                      <Badge tone="muted">{(status.current.origin || 'web').toUpperCase()}</Badge>
+                    )}
                     <Badge tone={status.state === 'playing' ? 'success' : status.state === 'paused' ? 'warning' : 'muted'} dot pulse={status.state === 'playing'}>
                       {stateLabel}
                     </Badge>
@@ -756,6 +803,132 @@ export default function MusicPage() {
             </div>
           )}
         </div>
+      </Card>
+
+      {/* ============================================================ SOURCES EN LIGNE */}
+      <Card
+        title={t('music.online.title')}
+        subtitle={t('music.online.subtitle')}
+        icon={<Globe size={16} />}
+        actions={
+          onlineIsResults ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              icon={<ListPlus size={13} />}
+              disabled={!canManage || busy !== null}
+              onClick={() => addPathsToQueue(onlineResults.map((track) => track.path))}
+            >
+              {t('music.online.add_all')}
+            </Button>
+          ) : undefined
+        }
+      >
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="relative min-w-0 flex-1">
+            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+            <input
+              type="search"
+              className="input pl-9"
+              value={onlineInput}
+              onChange={(event) => setOnlineInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  void resolveOnline();
+                }
+              }}
+              placeholder={t('music.online.placeholder')}
+              aria-label={t('music.online.label')}
+              maxLength={300}
+              disabled={!canManage || onlineLoading}
+            />
+          </div>
+          <Button
+            variant="primary"
+            icon={<Globe size={15} />}
+            loading={onlineLoading}
+            disabled={!canManage || onlineLoading || !onlineInput.trim()}
+            onClick={() => void resolveOnline()}
+          >
+            {onlineLoading ? t('music.online.searching') : t('music.online.action')}
+          </Button>
+        </div>
+        <p className="mt-2 text-[11px] text-muted">{t('music.online.hint')}</p>
+
+        {onlineError && (
+          <Alert
+            tone="danger"
+            title={t('music.online.error')}
+            className="mt-3"
+            action={
+              <button type="button" className="btn-icon h-7 w-7" onClick={() => setOnlineError(null)} aria-label={t('common.close')}>
+                <X size={14} />
+              </button>
+            }
+          >
+            {onlineError}
+          </Alert>
+        )}
+
+        {onlineList.length > 0 && (
+          <div className="mt-4">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
+              {onlineIsResults ? t('music.online.results') : t('music.online.recent')}
+            </p>
+            <ul className="max-h-[360px] space-y-1.5 overflow-y-auto pr-1">
+              {onlineList.map((track) => {
+                const isCurrent = status?.current?.path === track.path;
+                return (
+                  <li
+                    key={track.path}
+                    className={cn(
+                      'flex items-center gap-2.5 rounded-xl border p-2 transition-colors',
+                      isCurrent ? 'border-primary/40 bg-primary/5' : 'border-border/60 bg-card/40 hover:border-primary/30',
+                    )}
+                  >
+                    <TrackCover track={track} />
+                    <div className="min-w-0 flex-1">
+                      <p className={cn('truncate text-sm font-medium', isCurrent ? 'text-primary' : 'text-text')} title={track.title}>
+                        {track.title}
+                      </p>
+                      <p className="truncate text-[11px] text-muted">
+                        {track.artist || t('music.player.unknown_artist')}
+                        {track.album ? ` · ${track.album}` : ''}
+                      </p>
+                    </div>
+                    <Badge tone="muted" className="hidden sm:inline-flex">
+                      {(track.origin || 'web').toUpperCase()}
+                    </Badge>
+                    <span className="hidden shrink-0 font-mono text-[11px] text-muted sm:inline">{formatDuration(track.duration)}</span>
+                    <div className="flex shrink-0 items-center">
+                      <button
+                        type="button"
+                        className="btn-icon h-8 w-8"
+                        disabled={!canManage || busy !== null}
+                        onClick={() => playTrack(track)}
+                        title={t('music.online.play_now')}
+                        aria-label={t('music.online.play_now')}
+                      >
+                        <Play size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-icon h-8 w-8"
+                        disabled={!canManage || busy !== null}
+                        onClick={() => addPathsToQueue([track.path])}
+                        title={t('music.online.add_queue')}
+                        aria-label={t('music.online.add_queue')}
+                      >
+                        <ListPlus size={15} />
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
       </Card>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)]">
