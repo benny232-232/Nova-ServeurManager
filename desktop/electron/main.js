@@ -45,7 +45,11 @@ const DEFAULT_SETTINGS = {
   sshSecret: null, // secret SSH chiffré (safeStorage) — jamais en clair
   autoStart: false,
   updateUrl: null,
+  credentialsSavedAt: null, // horodatage (ms) de la dernière sauvegarde des identifiants
 };
+
+// Durée de conservation des identifiants de connexion : 2 jours.
+const CREDENTIALS_TTL_MS = 2 * 24 * 60 * 60 * 1000;
 let appSettings = { ...DEFAULT_SETTINGS };
 
 // Secrets gardés en mémoire pour la session (mot de passe / phrase secrète).
@@ -63,6 +67,29 @@ function knownHostsPath() {
   return path.join(app.getPath('userData'), 'known_hosts.json');
 }
 
+function credentialsExpired() {
+  const savedAt = Number(appSettings.credentialsSavedAt);
+  if (!savedAt || !Number.isFinite(savedAt)) {
+    // Identifiants présents sans horodatage : on accorde 2 jours à partir de maintenant.
+    if (appSettings.ssh || appSettings.serverUrl || appSettings.sshSecret) {
+      appSettings.credentialsSavedAt = Date.now();
+      return false;
+    }
+    return true;
+  }
+  return Date.now() - savedAt > CREDENTIALS_TTL_MS;
+}
+
+function clearExpiredCredentials() {
+  if (!credentialsExpired()) return false;
+  appSettings.serverUrl = null;
+  appSettings.ssh = null;
+  appSettings.sshSecret = null;
+  appSettings.credentialsSavedAt = null;
+  runtimeSecrets = { password: '', passphrase: '' };
+  return true;
+}
+
 function loadSettings() {
   try {
     const raw = fs.readFileSync(settingsPath(), 'utf8');
@@ -74,6 +101,7 @@ function loadSettings() {
   } catch {
     appSettings = { ...DEFAULT_SETTINGS };
   }
+  clearExpiredCredentials();
 }
 
 function saveSettings() {
@@ -599,6 +627,8 @@ async function sshAttempt(rawConfig, rawOptions, keep) {
   } else {
     appSettings.sshSecret = null;
   }
+  // Mémorise la date de sauvegarde des identifiants (expiration 2 jours).
+  appSettings.credentialsSavedAt = Date.now();
   saveSettings();
 
   loadServer(probe.url);
@@ -615,6 +645,7 @@ async function sshAttempt(rawConfig, rawOptions, keep) {
 }
 
 function hasAutoCredentials(config) {
+  if (credentialsExpired()) return false;
   if (!config || typeof config !== 'object') return false;
   if (config.authMethod === 'key') return Boolean(config.keyPath) && fs.existsSync(config.keyPath);
   const stored = storedSecrets();
@@ -930,6 +961,7 @@ function registerIpc() {
     appSettings.serverUrl = normalized.url;
     appSettings.ssh = null;
     appSettings.sshSecret = null;
+    appSettings.credentialsSavedAt = Date.now();
     saveSettings();
     loadServer(normalized.url);
     return { ok: true, url: normalized.url };
