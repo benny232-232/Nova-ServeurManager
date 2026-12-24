@@ -49,6 +49,7 @@ Services systemd, terminal réel, console Minecraft, bot Discord, tunnel Playit,
 | **Terminal** | Vrai terminal PTY (bash, sh, zsh, fish) multi-onglets, redimensionnement, historique, plein écran, aux rôles autorisés. |
 | **Minecraft** | État du serveur, console RCON réelle, commandes rapides, édition de `server.properties`, fichiers, journaux, actions systemd. |
 | **Musique** | Bibliothèque audio du serveur, sources en ligne (YouTube, Spotify, SoundCloud… via `yt-dlp`), file d'attente persistante, lecture continue par un service dédié même interface fermée, import de fichiers. |
+| **Audio** | Liste des sorties audio du serveur (cartes son ALSA : jack, HDMI…) et choix de la sortie utilisée par la musique. |
 | **Discord** | État du bot, journaux, redémarrage, sauvegarde / restauration **sans jamais lire ni copier `.env` ou les jetons**. |
 | **Playit** | État du tunnel, adresse publique, journaux, actions systemd. |
 | **Monitoring** | Graphiques temps réel et historiques, processus, températures, réseau, seuils d'alerte RAM / disque. |
@@ -270,7 +271,7 @@ sudo ./scripts/install.sh --music-dir /srv/musique   # défaut : /home/nova-admi
 - **Moteur autonome** `nova-music.service` (Python + FFmpeg) : écoute **127.0.0.1:8787** seulement, jeton partagé `NOVA_MUSIC_ENGINE_TOKEN`.
 - **Sources en ligne** : collez un lien ou le nom d'une chanson dans la section « Musiques en ligne ». `yt-dlp` résout le flux ; Spotify fournit titre et pochette, puis l'audio correspondant est retrouvé sur YouTube (DRM). Playlists limitées à 25 titres. Pistes mémorisées dans `/var/lib/nova/music/online.json`.
 - **Backend** : relaie `/api/music/*` après authentification, CSRF et permissions. `music.view` lit, `music.manage` agit (file, lecture, import, sources en ligne).
-- **Sortie audio** : carte son du serveur si elle existe, sinon décodage vers une sortie nulle (l'état et la progression restent réels).
+- **Sortie audio** : carte son du serveur si elle existe, sinon décodage vers une sortie nulle (l'état et la progression restent réels). L'onglet **Audio** liste les sorties détectées (`/proc/asound/pcm`) et permet de choisir celle qui joue la musique ; le choix est gardé et appliqué sans redémarrer le service.
 - **Installation** : `install.sh` ajoute ffmpeg/ffprobe et `yt-dlp`, l'ACL du dossier musical et active le service. Sans `yt-dlp`, la lecture locale reste disponible et les sources en ligne se désactivent. `uninstall.sh` ne supprime jamais vos fichiers audio.
 
 ---

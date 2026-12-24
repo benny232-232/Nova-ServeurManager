@@ -28,6 +28,7 @@ import {
   Sun,
   Trash2,
   User as UserIcon,
+  Volume2,
   Wifi,
   WifiOff,
   X,
@@ -72,6 +73,7 @@ const NAV_GROUPS: NavGroup[] = [
       // NOVA AI Studio n'est pas terminé : ces entrées demandent le mode alpha.
       { to: '/ai', labelKey: 'nav.ai', icon: BrainCircuit, permission: 'ai.view', alphaOnly: true },
       { to: '/music', labelKey: 'nav.music', icon: Music2, permission: 'music.view' },
+      { to: '/audio', labelKey: 'nav.audio', icon: Volume2, permission: 'music.view' },
       { to: '/ai/local', labelKey: 'nav.ai_local', icon: Cpu, permission: 'ai.view', alphaOnly: true },
       { to: '/agent', labelKey: 'nav.agent', icon: Zap, permission: 'ai.view', alphaOnly: true },
     ],

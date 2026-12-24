@@ -107,6 +107,8 @@ Le moteur sauvegarde la file d'attente, le volume, la répétition et l'ordre al
 | `NOVA_MUSIC_DATA_DIR` | `/var/lib/nova/music` | État, cache des métadonnées et pochettes. |
 | `NOVA_MUSIC_ENGINE_TOKEN` | généré | Jeton partagé avec le backend. |
 | `NOVA_MUSIC_OUTPUT` | `auto` | Sortie audio : `auto`, `alsa`, `pulse` ou `null`. |
+
+L'onglet **Audio** de NOVA (API : `GET /api/audio/outputs` puis `POST /api/audio/outputs`) liste les sorties de lecture ALSA du serveur (`/proc/asound/pcm`) et permet d'en choisir une. Le choix est gardé dans l'état du moteur (`output_device`) et appliqué à la piste en cours, sans redémarrer le service. Sans choix, le moteur utilise la sortie par défaut du système.
 | `NOVA_MUSIC_FFMPEG` / `NOVA_MUSIC_FFPROBE` | `/usr/bin/...` | Chemins des binaires. |
 | `NOVA_MUSIC_YTDLP` | `/usr/bin/yt-dlp` | Binaire yt-dlp pour les sources en ligne (YouTube, Spotify, SoundCloud…). |
 

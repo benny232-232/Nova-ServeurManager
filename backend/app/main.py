@@ -18,7 +18,7 @@ from app.ai.errors import AIError
 from app.api import ai as ai_api
 from app.api import agent as agent_api
 from app.api import ai_local as ai_local_api
-from app.api import apps, auth, backups, files, minecraft, monitoring, music, network, notifications, power, services, system, terminal, updates, users, ws
+from app.api import apps, audio as audio_api, auth, backups, files, minecraft, monitoring, music, network, notifications, power, services, system, terminal, updates, users, ws
 from app.api import settings as settings_api
 from app.core.config import get_settings
 from app.core.security import (
@@ -190,6 +190,7 @@ def create_app() -> FastAPI:
         monitoring.router,
         files.router,
         music.router,
+        audio_api.router,
         network.router,
         updates.router,
         backups.router,

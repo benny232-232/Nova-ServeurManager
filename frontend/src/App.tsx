@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from './hooks/useAuth';
 import { EventsProvider } from './hooks/useEvents';
 import { PreferencesProvider } from './hooks/usePreferences';
 import { AppLayout } from './layouts/AppLayout';
+import AudioPage from './pages/AudioPage';
 import BackupsPage from './pages/BackupsPage';
 import DashboardPage from './pages/DashboardPage';
 import DiscordPage from './pages/DiscordPage';
@@ -107,6 +108,7 @@ export default function App() {
                     </Suspense>
                   }
                 />
+                <Route path="/audio" element={<AudioPage />} />
                 <Route path="/monitoring" element={<MonitoringPage />} />
                 <Route path="/files" element={<FilesPage />} />
                 <Route path="/network" element={<NetworkPage />} />

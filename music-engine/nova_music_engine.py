@@ -149,6 +149,37 @@ def detect_output(preference: str) -> str:
     return "null"
 
 
+def audio_outputs() -> list[dict]:
+    """Liste les sorties de lecture ALSA de la machine (lecture de /proc/asound/pcm)."""
+    devices: list[dict] = []
+    try:
+        lines = Path("/proc/asound/pcm").read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return devices
+    for line in lines:
+        # Exemple : 00-03: ALC1220 Analog : playback 1 : capture 1
+        if "playback" not in line or ":" not in line:
+            continue
+        head, _, rest = line.partition(":")
+        card_s, sep, dev_s = head.strip().partition("-")
+        if not sep:
+            continue
+        try:
+            card = int(card_s)
+            device = int(dev_s)
+        except ValueError:
+            continue
+        name = rest.split(":", 1)[0].strip() or f"Carte {card}, sortie {device}"
+        devices.append({
+            "id": f"hw:{card},{device}",
+            "card": card,
+            "device": device,
+            "name": name,
+            "label": f"{name} (carte {card}, sortie {device})",
+        })
+    return devices
+
+
 def binary_available(path: str) -> bool:
     if not path:
         return False
@@ -1147,6 +1178,7 @@ class Player:
         self.lock = threading.RLock()
         self.state_path = config.data_dir / "state.json"
         self.output_mode = detect_output(config.output)
+        self.output_device = ""
         self.has_ffmpeg = binary_available(config.ffmpeg)
         self.state = "stopped"
         self.current: dict | None = None
@@ -1192,6 +1224,8 @@ class Player:
         repeat = data.get("repeat")
         self.repeat = repeat if repeat in ("off", "one", "all") else "off"
         self.shuffle = bool(data.get("shuffle", False))
+        device = data.get("output_device")
+        self.output_device = device.strip() if isinstance(device, str) else ""
 
         def restore(raw_paths: object) -> list[dict]:
             tracks: list[dict] = []
@@ -1228,6 +1262,7 @@ class Player:
             "volume": self.volume,
             "repeat": self.repeat,
             "shuffle": self.shuffle,
+            "output_device": self.output_device,
         }
         try:
             self.state_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1263,7 +1298,7 @@ class Player:
                 "queue_length": len(self.queue),
                 "next": dict(self.queue[0]) if self.queue else None,
                 "history_length": len(self.history),
-                "engine": {"output": self.output_mode, "error": self.error},
+                "engine": {"output": self.output_mode, "device": self.output_device, "error": self.error},
                 "updated_at": iso_now(),
             }
 
@@ -1344,7 +1379,7 @@ class Player:
         if out == "pulse":
             cmd += ["-f", "pulse", "default"]
         elif out == "alsa":
-            cmd += ["-f", "alsa", "default"]
+            cmd += ["-f", "alsa", self.output_device or "default"]
         else:
             cmd += ["-f", "null", "-"]
         try:
@@ -1374,6 +1409,35 @@ class Player:
         self.history.append(track)
         if len(self.history) > HISTORY_LIMIT:
             self.history = self.history[-HISTORY_LIMIT:]
+
+    # --- Sortie audio
+    def output_view(self) -> dict:
+        devices = audio_outputs()
+        current = next((d for d in devices if d["id"] == self.output_device), None)
+        return {
+            "mode": self.output_mode,
+            "device": self.output_device,
+            "device_label": current["label"] if current else "Sortie par défaut",
+            "devices": devices,
+            "available": bool(devices),
+        }
+
+    def set_output(self, body: dict) -> dict:
+        device = body.get("device", "")
+        if not isinstance(device, str):
+            raise EngineError(400, "Sortie audio invalide.")
+        device = device.strip()
+        if device and device not in {d["id"] for d in audio_outputs()}:
+            raise EngineError(400, "Sortie audio inconnue sur ce serveur.")
+        with self.lock:
+            self.output_device = device
+            self._save_state_locked()
+            # La piste en cours repart sur la nouvelle sortie si elle existe.
+            if self.state == "playing" and self.current is not None and self.proc is not None:
+                position = self._current_position_locked()
+                self._kill_locked()
+                self._spawn_locked(position)
+            return self.output_view()
 
     # --- Commandes
     def play(self, body: dict) -> dict:
@@ -1708,6 +1772,7 @@ class MusicEngine:
             "/queue/add": player.queue_add,
             "/queue/remove": player.queue_remove,
             "/queue/reorder": player.queue_reorder,
+            "/output": player.set_output,
             "/online/resolve": self.resolve_online,
         }
         handler = routes.get(path)
@@ -1800,6 +1865,8 @@ class MusicHandler(BaseHTTPRequestHandler):
                     self._send_json(200, self.engine.library_list(query))
                 elif route == "/online":
                     self._send_json(200, self.engine.list_online())
+                elif route == "/output":
+                    self._send_json(200, self.engine.player.output_view())
                 elif route == "/cover":
                     data, ctype = self.engine.cover(query.get("id", ""))
                     self._send_bytes(200, data, ctype)
