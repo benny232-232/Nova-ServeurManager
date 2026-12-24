@@ -34,6 +34,13 @@ done
 
 [[ ${EUID} -eq 0 ]] || die "Exécutez ce script avec sudo (ou en root)."
 [[ -f /etc/nova/nova.env ]] || die "NOVA n'est pas installé (/etc/nova/nova.env absent). Lancez d'abord scripts/install.sh."
+# Assure NOVA_SOURCE_DIR (dépôt source pour la mise à jour depuis l'application).
+if ! grep -q '^NOVA_SOURCE_DIR=' /etc/nova/nova.env; then
+  printf 'NOVA_SOURCE_DIR=%s\n' "$PROJECT_DIR" >> /etc/nova/nova.env
+  chown root:nova /etc/nova/nova.env
+  chmod 0640 /etc/nova/nova.env
+  echo "NOVA_SOURCE_DIR ajouté : $PROJECT_DIR"
+fi
 [[ -f "$PROJECT_DIR/backend/requirements.txt" && -f "$PROJECT_DIR/rust/Cargo.toml" ]] || die "Lancez le script depuis l'archive NOVA extraite."
 
 if [[ "$BUILD_FRONTEND" -eq 1 || ! -f "$PROJECT_DIR/frontend/dist/index.html" ]]; then
@@ -89,7 +96,20 @@ if [[ "$RUST_UPDATED" -eq 0 && ! -x "$INSTALL_DIR/bin/nova-server" ]]; then
 fi
 
 step "Helpers privilégiés"
-for helper in nova-ctl nova-power nova-dnf nova-backup-discord nova-restore-discord; do
+# Met à jour le sudoers pour inclure nova-update (nouveau helper).
+if [[ -f /etc/sudoers.d/nova ]] && ! grep -q 'nova-update' /etc/sudoers.d/nova; then
+  tmp="$(mktemp)"
+  cp /etc/sudoers.d/nova "$tmp"
+  printf 'nova ALL=(root) NOPASSWD: /usr/local/sbin/nova-update\n' >> "$tmp"
+  if visudo -cf "$tmp" >/dev/null 2>&1; then
+    install -o root -g root -m 0440 "$tmp" /etc/sudoers.d/nova
+    echo "Règle sudo nova-update ajoutée."
+  else
+    echo "Avertissement : sudoers invalide, règle nova-update non ajoutée." >&2
+  fi
+  rm -f "$tmp"
+fi
+for helper in nova-ctl nova-power nova-dnf nova-backup-discord nova-restore-discord nova-update; do
   if [[ -f "$PROJECT_DIR/scripts/helpers/$helper" ]]; then
     install -o root -g root -m 0755 "$PROJECT_DIR/scripts/helpers/$helper" "/usr/local/sbin/$helper"
   fi

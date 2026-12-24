@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# NOVA Server Manager - mise à jour de l'application depuis le dépôt git
+#
+# Lit NOVA_SOURCE_DIR dans /etc/nova/nova.env, fait un git pull (si dépôt git)
+# puis lance scripts/update.sh --no-restart et planifie un redémarrage de nova.service.
+#
+# Usage : sudo /usr/local/sbin/nova-update [status]
+#   status : affiche un JSON décrivant l'état git du dépôt source.
+set -euo pipefail
+
+ENV_FILE="/etc/nova/nova.env"
+SOURCE_DIR=""
+if [[ -f "$ENV_FILE" ]]; then
+  SOURCE_DIR="$(grep -E '^NOVA_SOURCE_DIR=' "$ENV_FILE" | tail -n1 | cut -d= -f2- | tr -d '[:space:]' || true)"
+fi
+if [[ -n "${NOVA_SOURCE_DIR_OVERRIDE:-}" ]]; then
+  SOURCE_DIR="$NOVA_SOURCE_DIR_OVERRIDE"
+fi
+
+cmd="${1:-update}"
+
+if [[ "$cmd" == "status" ]]; then
+  python3 - "$SOURCE_DIR" <<'PY'
+import json, os, subprocess, sys
+
+source = sys.argv[1] if len(sys.argv) > 1 else ""
+out = {"source_dir": source, "is_git_repo": False, "error": None}
+
+if not source or not os.path.isdir(source):
+    out["error"] = "Dossier source introuvable ou non configuré (NOVA_SOURCE_DIR)."
+    print(json.dumps(out))
+    sys.exit(0)
+
+if not os.path.exists(os.path.join(source, ".git")):
+    out["error"] = "Le dossier source n'est pas un dépôt git."
+    print(json.dumps(out))
+    sys.exit(0)
+
+out["is_git_repo"] = True
+
+def run(args):
+    r = subprocess.run(["git", "-C", source] + args, capture_output=True, text=True)
+    return r.returncode, (r.stdout or "").strip(), (r.stderr or "").strip()
+
+rc, branch, _ = run(["rev-parse", "--abbrev-ref", "HEAD"])
+out["branch"] = branch if rc == 0 else None
+
+rc, commit, _ = run(["rev-parse", "--short", "HEAD"])
+out["commit"] = commit if rc == 0 else None
+
+rc, commit_full, _ = run(["rev-parse", "HEAD"])
+out["commit_full"] = commit_full if rc == 0 else None
+
+rc, remote, _ = run(["config", "--get", "remote.origin.url"])
+out["remote"] = remote if rc == 0 else None
+
+rc, msg, _ = run(["log", "-1", "--format=%s"])
+out["last_commit_message"] = msg if rc == 0 else None
+
+rc, date, _ = run(["log", "-1", "--format=%ci"])
+out["last_commit_date"] = date if rc == 0 else None
+
+rc, status, _ = run(["status", "--porcelain"])
+out["dirty"] = bool(status)
+
+rc, ab, _ = run(["rev-list", "--left-right", "--count", "HEAD...@{upstream}"])
+if rc == 0:
+    parts = ab.split()
+    if len(parts) == 2:
+        out["ahead"] = int(parts[0])
+        out["behind"] = int(parts[1])
+    else:
+        out["ahead"] = 0
+        out["behind"] = 0
+else:
+    out["ahead"] = None
+    out["behind"] = None
+    out["upstream_error"] = "Branche amont introuvable (git fetch requis)."
+
+print(json.dumps(out))
+PY
+  exit 0
+fi
+
+if [[ -z "$SOURCE_DIR" ]]; then
+  echo "NOVA_SOURCE_DIR non configuré. Définissez-le dans /etc/nova/nova.env." >&2
+  exit 1
+fi
+[[ -d "$SOURCE_DIR" ]] || { echo "Dossier source introuvable : $SOURCE_DIR" >&2; exit 1; }
+
+echo "==> Dossier source : $SOURCE_DIR"
+
+if [[ -d "$SOURCE_DIR/.git" ]]; then
+  echo "==> git pull --ff-only"
+  git -C "$SOURCE_DIR" pull --ff-only
+else
+  echo "==> Pas de dépôt git : mise à jour du code local uniquement."
+fi
+
+if [[ -x "$SOURCE_DIR/scripts/update.sh" ]]; then
+  if command -v npm >/dev/null 2>&1; then
+    echo "==> Lancement de update.sh (--build-frontend --no-restart)"
+    "$SOURCE_DIR/scripts/update.sh" --build-frontend --no-restart
+  else
+    echo "==> npm absent : mise à jour du backend uniquement (pas de rebuild frontend)"
+    "$SOURCE_DIR/scripts/update.sh" --no-restart
+  fi
+else
+  echo "ERREUR : scripts/update.sh introuvable dans $SOURCE_DIR." >&2
+  exit 1
+fi
+
+echo "==> Planification du redémarrage de nova.service dans 8 secondes"
+nohup bash -c 'sleep 8; /usr/bin/systemctl restart nova.service' >/dev/null 2>&1 &
+echo "==> Mise à jour terminée. NOVA va redémarrer."

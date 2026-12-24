@@ -502,6 +502,13 @@ else
   chmod 0640 "$ENV_FILE"
   echo "Fichier $ENV_FILE existant conservé."
 fi
+# Assure NOVA_SOURCE_DIR (dépôt source pour la mise à jour depuis l'application) sans écraser une valeur existante.
+if [[ -f "$ENV_FILE" ]] && ! grep -q '^NOVA_SOURCE_DIR=' "$ENV_FILE"; then
+  printf 'NOVA_SOURCE_DIR=%s\n' "$PROJECT_DIR" >> "$ENV_FILE"
+  chown root:"$SERVICE_GROUP" "$ENV_FILE"
+  chmod 0640 "$ENV_FILE"
+  echo "NOVA_SOURCE_DIR ajouté : $PROJECT_DIR"
+fi
 
 # Applique le mode choisi au fichier de configuration (y compris une installation existante).
 if [[ "$USE_TLS" -eq 1 ]]; then
@@ -609,7 +616,7 @@ fi
 
 # --------------------------------------------------------------------------- 6. Helpers root + sudoers
 step "Helpers privilégiés et sudoers limité"
-for helper in nova-ctl nova-power nova-dnf nova-backup-discord nova-restore-discord; do
+for helper in nova-ctl nova-power nova-dnf nova-backup-discord nova-restore-discord nova-update; do
   [[ -f "$PROJECT_DIR/scripts/helpers/$helper" ]] || die "Helper manquant : scripts/helpers/$helper"
   install -o root -g root -m 0755 "$PROJECT_DIR/scripts/helpers/$helper" "/usr/local/sbin/$helper"
 done
@@ -640,6 +647,7 @@ nova ALL=(root) NOPASSWD: /usr/local/sbin/nova-power
 nova ALL=(root) NOPASSWD: /usr/local/sbin/nova-dnf
 nova ALL=(root) NOPASSWD: /usr/local/sbin/nova-backup-discord
 nova ALL=(root) NOPASSWD: /usr/local/sbin/nova-restore-discord
+nova ALL=(root) NOPASSWD: /usr/local/sbin/nova-update
 nova ALL=(root) NOPASSWD: /usr/bin/ss -tulpn
 nova ALL=(root) NOPASSWD: /usr/bin/firewall-cmd --state
 nova ALL=(root) NOPASSWD: /usr/bin/firewall-cmd --list-all

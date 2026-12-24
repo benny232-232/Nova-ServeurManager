@@ -85,6 +85,75 @@ class TaskManager:
             for old in finished[: len(self.tasks) - 40]:
                 self.tasks.pop(old.id, None)
 
+    async def start_app_update_task(self, created_by: str | None = None) -> TaskState:
+        if self._lock.locked():
+            raise TaskConflict("Une opération est déjà en cours. Attendez sa fin.")
+        task = TaskState(id=uuid.uuid4().hex, kind="app.update", title="Mise à jour de NOVA", created_by=created_by)
+        self.tasks[task.id] = task
+        self._trim()
+        asyncio.create_task(self._run_app_update(task), name=f"task-app-update")
+        return task
+
+    async def _run_app_update(self, task: TaskState) -> None:
+        async with self._lock:
+            args = cr.helper_command("nova-update")
+            await hub.broadcast({"type": "task", "data": task.meta()})
+            proc: asyncio.subprocess.Process | None = None
+            try:
+                proc = await asyncio.create_subprocess_exec(
+                    *args,
+                    stdin=asyncio.subprocess.DEVNULL,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.STDOUT,
+                    env=cr._base_env(),
+                )
+                assert proc.stdout is not None
+                while True:
+                    raw = await proc.stdout.readline()
+                    if not raw:
+                        break
+                    line = redact_secrets(raw.decode("utf-8", "replace").rstrip("\r\n"))
+                    task.lines.append(line)
+                    if len(task.lines) > 5000:
+                        del task.lines[:1000]
+                    await hub.broadcast({"type": "task", "data": task.meta()})
+                task.returncode = await proc.wait()
+                task.status = "success" if task.returncode == 0 else "failed"
+                if task.status == "failed":
+                    task.error = f"La mise à jour s'est terminée avec le code {task.returncode}."
+            except FileNotFoundError as exc:
+                task.status = "failed"
+                task.returncode = 127
+                task.error = f"Commande introuvable : {exc}"
+            except Exception as exc:  # pragma: no cover
+                task.status = "failed"
+                task.returncode = 1
+                task.error = str(exc)
+            finally:
+                task.finished_at = _iso_now()
+                await hub.broadcast({"type": "task", "data": task.meta()})
+                try:
+                    from app.database.base import get_session_factory
+
+                    db = get_session_factory()()
+                    try:
+                        await create_notification(
+                            db,
+                            kind="app_update.completed",
+                            severity="success" if task.status == "success" else "critical",
+                            title="Mise à jour de NOVA terminée" if task.status == "success" else "Mise à jour de NOVA en échec",
+                            message=(
+                                "La mise à jour de l'application s'est terminée avec succès. NOVA va redémarrer."
+                                if task.status == "success"
+                                else (task.error or "La mise à jour a échoué.")
+                            ),
+                            data={"task_id": task.id, "status": task.status},
+                        )
+                    finally:
+                        db.close()
+                except Exception:
+                    pass
+
     async def start_package_task(self, action: str, created_by: str | None = None) -> TaskState:
         if action not in ("upgrade", "autoremove"):
             raise ValueError("Action DNF non autorisée.")

@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     data_dir: Path = Path("/var/lib/nova")
     config_dir: Path = Path("/etc/nova")
     frontend_dist: Path | None = None
+    source_dir: Path | None = None
 
     # --- Sécurité ---
     secret_key: str = ""

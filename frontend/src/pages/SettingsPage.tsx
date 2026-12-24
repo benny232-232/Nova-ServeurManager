@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Archive,
   Bell,
+  Clock,
+  Download,
   CheckCircle2,
   Eraser,
   Globe,
@@ -22,9 +24,11 @@ import {
   Sparkles,
   SquareTerminal,
   Timer,
+  Terminal,
   Trash2,
   Type,
   UserPlus,
+  X,
   Users,
   Bot,
   FlaskConical,
@@ -58,7 +62,7 @@ import {
 } from '../hooks/usePreferences';
 import { aiLocalApi, api } from '../services/api';
 import { errorMessage, formatDate } from '../services/format';
-import type { User } from '../services/types';
+import type { TaskMeta, User } from '../services/types';
 
 /* ------------------------------------------------------------------ Types */
 type ThemeId = Preferences['theme'];
@@ -1032,6 +1036,314 @@ function ServerSection() {
   );
 }
 
+/* ================================================================== Mise à jour de l'application */
+interface AppUpdateStatus {
+  ok: boolean;
+  source_dir: string | null;
+  is_git_repo: boolean;
+  branch?: string | null;
+  commit?: string | null;
+  commit_full?: string | null;
+  remote?: string | null;
+  last_commit_message?: string | null;
+  last_commit_date?: string | null;
+  dirty?: boolean;
+  ahead?: number | null;
+  behind?: number | null;
+  upstream_error?: string | null;
+  error?: string | null;
+}
+
+function AppUpdateSection() {
+  const [status, setStatus] = useState<AppUpdateStatus | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [tasks, setTasks] = useState<TaskMeta[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [selectedTask, setSelectedTask] = useState<TaskMeta | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const outputRef = useRef<HTMLPreElement | null>(null);
+
+  const loadStatus = useCallback(async () => {
+    setLoading(true);
+    try {
+      const response = await api<AppUpdateStatus>('/app-update/status');
+      setStatus(response);
+      setError(null);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const loadTasks = useCallback(async (selectId?: string) => {
+    try {
+      const response = await api<{ tasks: TaskMeta[]; busy: boolean }>('/app-update/tasks?kind=app.update');
+      setTasks(response.tasks);
+      setBusy(response.busy);
+      setSelectedTaskId((prev) => {
+        if (selectId) return selectId;
+        const running = response.tasks.find((t) => t.status === 'running');
+        if (running) return running.id;
+        if (prev && response.tasks.some((t) => t.id === prev)) return prev;
+        return response.tasks[0]?.id ?? null;
+      });
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadStatus();
+    void loadTasks();
+  }, [loadStatus, loadTasks]);
+
+  useEffect(() => {
+    if (!selectedTaskId) {
+      setSelectedTask(null);
+      return;
+    }
+    let cancelled = false;
+    api<TaskMeta>(`/app-update/tasks/${selectedTaskId}`)
+      .then((detail) => {
+        if (!cancelled) setSelectedTask(detail);
+      })
+      .catch(() => {
+        if (!cancelled) setSelectedTask(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedTaskId]);
+
+  const selectedStatus = selectedTask?.status;
+  const selectedId = selectedTask?.id;
+  useEffect(() => {
+    if (!selectedId || selectedStatus !== 'running') return;
+    const taskId = selectedId;
+    const timer = window.setInterval(async () => {
+      try {
+        const detail = await api<TaskMeta>(`/app-update/tasks/${taskId}`);
+        setSelectedTask((prev) => (prev && prev.id === taskId ? detail : prev));
+        if (detail.status !== 'running') {
+          void loadTasks(taskId);
+          void loadStatus();
+        }
+      } catch {
+        // retry next cycle
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [selectedId, selectedStatus, loadTasks, loadStatus]);
+
+  const outputLines = selectedTask?.lines ?? [];
+  useEffect(() => {
+    const el = outputRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [outputLines.length, selectedId]);
+
+  const startUpdate = async () => {
+    if (starting || busy) return;
+    setStarting(true);
+    setActionError(null);
+    setActionMessage(null);
+    try {
+      const response = await api<{ task: TaskMeta }>('/app-update/update', { method: 'POST' });
+      const task = response.task;
+      setSelectedTaskId(task.id);
+      setSelectedTask({ ...task, lines: [] });
+      setBusy(true);
+      setTasks((prev) => [task, ...prev.filter((t) => t.id !== task.id)]);
+      setActionMessage('Mise à jour lancée. Suivez sa progression ci-dessous. NOVA va redémarrer à la fin.');
+      void loadTasks(task.id);
+    } catch (err) {
+      setActionError(errorMessage(err));
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const canUpdate = status?.ok === true && !busy && !starting;
+
+  return (
+    <div className="space-y-5">
+      <Card
+        title="Mise à jour de NOVA"
+        subtitle="Met à jour le dépôt git et applique le nouveau code (update.sh)."
+        icon={<RefreshCw size={16} />}
+        actions={
+          <Button size="sm" variant="ghost" icon={<RefreshCw size={13} className={loading ? 'animate-spin' : ''} />} onClick={() => void loadStatus()} disabled={loading}>
+            Actualiser
+          </Button>
+        }
+      >
+        {error && (
+          <Alert tone="danger" title="Impossible de charger l'état de mise à jour" className="mb-4">
+            {error}
+          </Alert>
+        )}
+        {loading && !status ? (
+          <div className="flex items-center gap-2 text-sm text-muted">
+            <Spinner size={15} /> Chargement…
+          </div>
+        ) : status ? (
+          <div className="space-y-3">
+            <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
+              <InfoRow label="Dossier source">
+                <span className="break-all font-mono text-xs">{status.source_dir || '—'}</span>
+              </InfoRow>
+              <InfoRow label="Dépôt git">
+                {status.is_git_repo ? (
+                  <Badge tone="success" dot>Dépôt git</Badge>
+                ) : (
+                  <Badge tone="muted" dot>Pas de dépôt git</Badge>
+                )}
+              </InfoRow>
+              <InfoRow label="Branche">
+                <span className="font-mono text-[13px]">{status.branch || '—'}</span>
+              </InfoRow>
+              <InfoRow label="Commit actuel">
+                <span className="font-mono text-[13px]">{status.commit || '—'}</span>
+              </InfoRow>
+              <InfoRow label="Distant (origin)">
+                <span className="break-all font-mono text-xs">{status.remote || '—'}</span>
+              </InfoRow>
+              <InfoRow label="Dernier commit">
+                <span className="text-xs text-text">{status.last_commit_message || '—'}</span>
+                {status.last_commit_date && <span className="block text-[10px] text-muted">{status.last_commit_date}</span>}
+              </InfoRow>
+              {status.is_git_repo && (
+                <InfoRow label="Mises à jour disponibles">
+                  {status.behind == null ? (
+                    <Badge tone="muted" dot>Inconnu</Badge>
+                  ) : status.behind > 0 ? (
+                    <Badge tone="warning" dot>{status.behind} commit(s) en retard</Badge>
+                  ) : (
+                    <Badge tone="success" dot>À jour</Badge>
+                  )}
+                </InfoRow>
+              )}
+              {status.is_git_repo && (
+                <InfoRow label="Modifications locales">
+                  {status.dirty ? <Badge tone="warning" dot>Modifications non commitées</Badge> : <Badge tone="muted" dot>Propre</Badge>}
+                </InfoRow>
+              )}
+            </dl>
+            {status.error && (
+              <Alert tone="warning" title="État du dépôt">
+                {status.error}
+                {status.upstream_error && <span className="block text-xs">{status.upstream_error}</span>}
+              </Alert>
+            )}
+            {!status.source_dir && (
+              <Alert tone="info" title="Source non configurée">
+                Définissez NOVA_SOURCE_DIR dans /etc/nova/nova.env (chemin du dépôt cloné), puis relancez l'installation.
+              </Alert>
+            )}
+          </div>
+        ) : null}
+      </Card>
+
+      {actionMessage && (
+        <Alert tone="success" action={<button type="button" className="btn-icon h-6 w-6" onClick={() => setActionMessage(null)} aria-label="Fermer"><X size={13} /></button>}>
+          {actionMessage}
+        </Alert>
+      )}
+      {actionError && (
+        <Alert tone="danger" title="Opération refusée" action={<button type="button" className="btn-icon h-6 w-6" onClick={() => setActionError(null)} aria-label="Fermer"><X size={13} /></button>}>
+          {actionError}
+        </Alert>
+      )}
+
+      <Card title="Opération de mise à jour" subtitle="Progression en direct" icon={<Terminal size={16} />}>
+        {selectedTask ? (
+          <>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <p className="text-sm font-semibold text-text">{selectedTask.title}</p>
+              <Badge tone={selectedTask.status === 'running' ? 'info' : selectedTask.status === 'success' ? 'success' : 'danger'} dot pulse={selectedTask.status === 'running'}>
+                {selectedTask.status === 'running' ? 'En cours' : selectedTask.status === 'success' ? 'Terminée' : 'En échec'}
+              </Badge>
+            </div>
+            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+              <div>
+                <dt className="text-muted">Démarrée</dt>
+                <dd className="mt-0.5 text-text">{formatDate(selectedTask.created_at)}</dd>
+              </div>
+              <div>
+                <dt className="text-muted">Terminée</dt>
+                <dd className="mt-0.5 text-text">{selectedTask.finished_at ? formatDate(selectedTask.finished_at) : '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-muted">Code de sortie</dt>
+                <dd className="mt-0.5 font-mono text-text">{selectedTask.returncode !== null && selectedTask.returncode !== undefined ? selectedTask.returncode : '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-muted">Lancée par</dt>
+                <dd className="mt-0.5 text-text">{selectedTask.created_by || '—'}</dd>
+              </div>
+            </dl>
+            {selectedTask.error && (
+              <Alert tone="danger" className="mt-3" title="Échec de l'opération">{selectedTask.error}</Alert>
+            )}
+            {selectedTask.status === 'running' && (
+              <Alert tone="info" className="mt-3">La mise à jour s'exécute en arrière-plan. NOVA va redémarrer à la fin.</Alert>
+            )}
+            <pre ref={outputRef} className="code-block mt-3 max-h-72 min-h-[110px] overflow-auto whitespace-pre-wrap" aria-live="polite">
+              {outputLines.length > 0 ? outputLines.join('\n') : selectedTask.status === 'running' ? 'En attente de la sortie…' : 'Aucune sortie enregistrée.'}
+            </pre>
+          </>
+        ) : (
+          <EmptyState compact icon={<Terminal size={18} />} title="Aucune opération" description="Lancez une mise à jour pour suivre la progression en direct." />
+        )}
+
+        <div className="mt-4">
+          <Button
+            variant="primary"
+            icon={<Download size={14} />}
+            disabled={!canUpdate}
+            loading={starting}
+            onClick={() => void startUpdate()}
+            className="w-full sm:w-auto"
+          >
+            Mettre à jour NOVA
+          </Button>
+          <p className="mt-2 text-[11px] leading-relaxed text-muted">
+            {busy ? 'Une opération est déjà en cours : attendez sa fin.' : 'Exécute git pull (si dépôt) puis update.sh. NOVA redémarre automatiquement à la fin.'}
+          </p>
+        </div>
+      </Card>
+
+      {tasks.length > 0 && (
+        <Card title="Historique des mises à jour" subtitle="Opérations lancées depuis NOVA" icon={<Clock size={16} />}>
+          <ul className="max-h-60 space-y-2 overflow-y-auto pr-1">
+            {tasks.map((task) => (
+              <li key={task.id}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedTaskId(task.id)}
+                  className={cn('flex w-full items-start justify-between gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors', selectedTaskId === task.id ? 'border-primary/40 bg-primary/10' : 'border-border/60 bg-surface/40 hover:border-border hover:bg-surface')}
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-text">{task.title}</span>
+                    <span className="mt-0.5 block text-[11px] text-muted">{task.kind} · {formatDate(task.created_at)}{task.created_by ? ` · ${task.created_by}` : ''}</span>
+                  </span>
+                  <Badge tone={task.status === 'running' ? 'info' : task.status === 'success' ? 'success' : 'danger'} dot>
+                    {task.status === 'running' ? 'En cours' : task.status === 'success' ? 'Terminée' : 'En échec'}
+                  </Badge>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+    </div>
+  );
+}
+
 /* ================================================================== Sécurité */
 function SecuritySection() {
   const [currentPassword, setCurrentPassword] = useState('');
@@ -1958,6 +2270,7 @@ export default function SettingsPage() {
     tabs.push({ id: 'audit', label: 'Audit', icon: <ScrollText size={15} /> });
   }
   tabs.push({ id: 'backups', label: 'Sauvegardes', icon: <Archive size={15} /> });
+  tabs.push({ id: 'update', label: 'Mise à jour', icon: <RefreshCw size={15} /> });
 
   const activeTab = tabs.some((item) => item.id === tab) ? tab : 'appearance';
 
@@ -2010,6 +2323,7 @@ export default function SettingsPage() {
         {activeTab === 'users' && hasPerm('users.manage') && <UsersSection />}
         {activeTab === 'audit' && hasPerm('audit.view') && <AuditSection />}
         {activeTab === 'backups' && <BackupsSection />}
+        {activeTab === 'update' && <AppUpdateSection />}
       </div>
     </div>
   );
