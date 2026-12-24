@@ -98,6 +98,8 @@ export interface Preferences {
   terminal: TerminalPreferences;
   dashboard_compact: boolean;
   autonomy: 0 | 1;
+  /** Mode alpha : affiche les fonctions non terminees (NOVA AI Studio). */
+  alpha: 0 | 1;
 }
 
 /**
@@ -152,6 +154,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   },
   dashboard_compact: false,
   autonomy: 0,
+  alpha: 0,
 };
 
 const CACHE_KEY = 'nova.preferences';
@@ -171,6 +174,7 @@ export function mergePreferences(base: Preferences, patch: Partial<Preferences> 
     terminal: { ...base.terminal, ...(incoming.terminal || {}) },
     custom_colors: { ...base.custom_colors, ...(incoming.custom_colors || {}) },
     autonomy: incoming.autonomy === 1 ? 1 : 0,
+    alpha: incoming.alpha === 1 ? 1 : 0,
   };
 }
 

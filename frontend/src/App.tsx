@@ -1,5 +1,6 @@
 import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AlphaGate } from './components/AlphaGate';
 import { Spinner } from './components/ui';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { EventsProvider } from './hooks/useEvents';
@@ -69,25 +70,31 @@ export default function App() {
                 <Route
                   path="/ai"
                   element={
-                    <Suspense fallback={<FullScreenLoader />}>
-                      <AiStudioPage />
-                    </Suspense>
+                    <AlphaGate>
+                      <Suspense fallback={<FullScreenLoader />}>
+                        <AiStudioPage />
+                      </Suspense>
+                    </AlphaGate>
                   }
                 />
                 <Route
                   path="/ai/local"
                   element={
-                    <Suspense fallback={<FullScreenLoader />}>
-                      <AiLocalPage />
-                    </Suspense>
+                    <AlphaGate>
+                      <Suspense fallback={<FullScreenLoader />}>
+                        <AiLocalPage />
+                      </Suspense>
+                    </AlphaGate>
                   }
                 />
                 <Route
                   path="/agent"
                   element={
-                    <Suspense fallback={<FullScreenLoader />}>
-                      <AgentPage />
-                    </Suspense>
+                    <AlphaGate>
+                      <Suspense fallback={<FullScreenLoader />}>
+                        <AgentPage />
+                      </Suspense>
+                    </AlphaGate>
                   }
                 />
                 <Route path="/monitoring" element={<MonitoringPage />} />

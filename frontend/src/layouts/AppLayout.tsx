@@ -50,6 +50,8 @@ interface NavItem {
   end?: boolean;
   /** Permission NOVA requise pour voir l'entrée. */
   permission?: string;
+  /** Entrée visible seulement quand le mode alpha est activé (fonctions non terminées). */
+  alphaOnly?: boolean;
 }
 
 interface NavGroup {
@@ -66,9 +68,10 @@ const NAV_GROUPS: NavGroup[] = [
       { to: '/minecraft', labelKey: 'nav.minecraft', icon: Gamepad2 },
       { to: '/discord', labelKey: 'nav.discord', icon: Bot },
       { to: '/playit', labelKey: 'nav.playit', icon: RadioTower },
-      { to: '/ai', labelKey: 'nav.ai', icon: BrainCircuit },
-      { to: '/ai/local', labelKey: 'nav.ai_local', icon: Cpu, permission: 'ai.view' },
-      { to: '/agent', labelKey: 'nav.agent', icon: Zap, permission: 'ai.view' },
+      // NOVA AI Studio n'est pas terminé : ces entrées demandent le mode alpha.
+      { to: '/ai', labelKey: 'nav.ai', icon: BrainCircuit, permission: 'ai.view', alphaOnly: true },
+      { to: '/ai/local', labelKey: 'nav.ai_local', icon: Cpu, permission: 'ai.view', alphaOnly: true },
+      { to: '/agent', labelKey: 'nav.agent', icon: Zap, permission: 'ai.view', alphaOnly: true },
     ],
   },
   {
@@ -237,6 +240,10 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const t = useT();
   const { unreadCount } = useEvents();
   const { hasPerm } = useAuth();
+  const { prefs } = usePreferences();
+  const alphaEnabled = prefs.alpha === 1;
+  const canSee = (item: NavItem): boolean =>
+    (!item.permission || hasPerm(item.permission)) && (!item.alphaOnly || alphaEnabled);
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-16 items-center border-b border-border/60 px-4">
@@ -249,7 +256,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           <div key={group.labelKey}>
             <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted/70">{t(group.labelKey)}</p>
             <ul className="space-y-0.5">
-              {group.items.filter((item) => !item.permission || hasPerm(item.permission)).map((item) => {
+              {group.items.filter(canSee).map((item) => {
                 const Icon = item.icon;
                 return (
                   <li key={item.to}>
@@ -345,9 +352,10 @@ export function AppLayout() {
   const roleKey = user ? `role.${user.role}` : '';
 
   const paletteCommands: PaletteCommand[] = useMemo(() => {
+    const alphaEnabled = prefs.alpha === 1;
     const pages: PaletteCommand[] = NAV_GROUPS.flatMap((group) =>
       group.items
-        .filter((item) => !item.permission || hasPerm(item.permission))
+        .filter((item) => (!item.permission || hasPerm(item.permission)) && (!item.alphaOnly || alphaEnabled))
         .map((item) => ({
           id: `page:${item.to}`,
           label: t(item.labelKey),
@@ -361,7 +369,7 @@ export function AppLayout() {
       { id: 'action:settings', label: 'Ouvrir les paramètres', kind: 'action', run: () => navigate('/settings') },
     ];
     return [...pages, ...actions];
-  }, [hasPerm, navigate, t]);
+  }, [hasPerm, navigate, prefs.alpha, t]);
 
   return (
     <div className="min-h-screen">

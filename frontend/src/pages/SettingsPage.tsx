@@ -27,6 +27,7 @@ import {
   UserPlus,
   Users,
   Bot,
+  FlaskConical,
 } from 'lucide-react';
 import {
   Alert,
@@ -1287,6 +1288,25 @@ function SecuritySection() {
   );
 }
 
+/* ================================================================== Mode alpha */
+function AlphaSection() {
+  const { prefs, updatePreferences } = usePreferences();
+  return (
+    <Card
+      title="Mode Alpha"
+      subtitle="Voir les fonctions encore en fabrication, avant tout le monde."
+      icon={<FlaskConical size={16} />}
+    >
+      <Toggle
+        checked={prefs.alpha === 1}
+        onChange={(value) => updatePreferences({ alpha: value ? 1 : 0 })}
+        label="Afficher les fonctions alpha"
+        description="NOVA AI Studio n’est pas terminé : il est fermé par défaut. En activant le mode Alpha, vous voyez ces pages en avant-première. Attention : des bugs sont encore possibles, ne les utilisez pas en production."
+      />
+    </Card>
+  );
+}
+
 /* ================================================================== Confidentialité IA */
 function AiAutonomySection() {
   const { prefs, updatePreferences } = usePreferences();
@@ -1972,7 +1992,12 @@ export default function SettingsPage() {
 
       <div className="animate-fade-in">
         {activeTab === 'appearance' && <AppearanceSection />}
-        {activeTab === 'interface' && <InterfaceSection />}
+        {activeTab === 'interface' && (
+          <div className="space-y-5">
+            <AlphaSection />
+            <InterfaceSection />
+          </div>
+        )}
         {activeTab === 'terminal' && <TerminalSection />}
         {activeTab === 'server' && <ServerSection />}
         {activeTab === 'security' && (

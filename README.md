@@ -18,7 +18,7 @@ Services systemd, terminal réel, console Minecraft, bot Discord, tunnel Playit,
 - **Zéro maquette** : chaque bouton appelle une API réelle du backend.
 - **Sécurisé par défaut** : HTTPS, Argon2id, CSRF, rôles, journal d'audit, helpers root limités.
 - **Pensé pour Fedora Server** : l'interface est servie par le serveur, accessible en HTTPS depuis le réseau local ou Tailscale.
-- **Aussi sur Windows** : une application Electron avec connexion SSH et tunnel chiffré, sans ouvrir aucun port.
+- **Aussi sur Windows et Linux** : une application Electron avec connexion SSH et tunnel chiffré, sans ouvrir aucun port.
 
 ---
 
@@ -28,7 +28,8 @@ Services systemd, terminal réel, console Minecraft, bot Discord, tunnel Playit,
 - [Architecture](#architecture)
 - [Installation sur Fedora Server](#installation-sur-fedora-server)
 - [Application Windows](#application-windows)
-- [NOVA AI Studio](#nova-ai-studio)
+- [Application Linux](#application-linux)
+- [NOVA AI Studio (en cours de fabrication)](#nova-ai-studio-en-cours-de-fabrication)
 - [Développement local](#développement-local)
 - [Tests](#tests)
 - [Sécurité](#sécurité)
@@ -49,13 +50,13 @@ Services systemd, terminal réel, console Minecraft, bot Discord, tunnel Playit,
 | **Playit** | État du tunnel, adresse publique, journaux, actions systemd. |
 | **Monitoring** | Graphiques temps réel et historiques, processus, températures, réseau, seuils d'alerte RAM / disque. |
 | **Fichiers** | Navigateur multi-racines sécurisé : lecture, édition, upload, téléchargement, renommage, copie, déplacement, suppression, recherche. |
-| **NOVA AI Studio** | Éditeur Python, projets isolés, datasets, réseaux de neurones NumPy, entraînement en arrière-plan, modèles, assistant local. Voir [plus bas](#nova-ai-studio). |
+| **NOVA AI Studio** | **En cours de fabrication (alpha)** : éditeur Python, projets isolés, datasets, réseaux de neurones NumPy, entraînement, modèles, assistant local. Fermé par défaut : voir [NOVA AI Studio](#nova-ai-studio-en-cours-de-fabrication). |
 | **Réseau** | Interfaces, ports en écoute, Tailscale, firewalld, diagnostics (ip, route, DNS, ss, nmcli). |
 | **Mises à jour** | `dnf check-update`, liste des paquets, historique, lancement des mises à jour avec suivi. |
 | **Sauvegardes** | Monde Minecraft, configuration, mods, configuration NOVA, bot Discord, fichiers choisis. Restauration avec confirmation forte. |
 | **Alimentation** | Extinction et redémarrage différés ou immédiats. Confirmation forte : texte exact + mot de passe + délai. |
 | **Notifications** | Centre persistant (SQLite), flux temps réel, navigateur et Windows. |
-| **Paramètres** | Thèmes Dark, Light, Midnight, `neon` (par défaut), personnalisé ; langue FR / EN ; utilisateurs, sessions, audit. |
+| **Paramètres** | Thèmes Dark, Light, Midnight, `neon` (par défaut), personnalisé ; langue FR / EN ; **mode Alpha** (fonctions en fabrication) ; utilisateurs, sessions, audit. |
 
 ### NEON (version 1.1.0)
 
@@ -182,9 +183,40 @@ Sans droits administrateur : double-cliquez sur **`construire-installateur.bat`*
 
 ---
 
-## NOVA AI Studio
+## Application Linux
 
-Module d'IA intégré au menu principal (`NOVA_AI_ENABLED=true` par défaut) :
+La même application Electron se construit pour Linux : **AppImage** (exécutable unique) et paquet **`.deb`**, en x64.
+
+```bash
+# Sur le serveur ou le poste Linux (Node.js 20+, dpkg et fakeroot pour le .deb)
+sudo dnf install -y nodejs npm dpkg fakeroot    # Fedora
+./construire-installateur-linux.sh
+```
+
+Résultat dans `desktop/release/` : `NOVA-Server-Manager-1.0.0-linux-x86_64.AppImage` et `nova-desktop_1.0.0_amd64.deb`, plus le dossier `linux-unpacked/`.
+
+```bash
+chmod +x desktop/release/NOVA-Server-Manager-*-linux-x86_64.AppImage
+./desktop/release/NOVA-Server-Manager-*-linux-x86_64.AppImage
+# ou
+sudo dpkg -i desktop/release/nova-desktop_*_amd64.deb
+```
+
+- La construction Linux **doit** se faire sur Linux : les outils AppImage et `dpkg` n'existent pas sur Windows. Sur Windows, seul l'installateur `.exe` est possible.
+- L'application se connecte au serveur de la même façon : SSH (tunnel chiffré) ou adresse HTTPS / HTTP.
+- Sans application de bureau, l'interface reste accessible dans le navigateur : c'est le mode d'accès par défaut du serveur, voir [Installation](#installation-sur-fedora-server).
+
+---
+
+## NOVA AI Studio (en cours de fabrication)
+
+Module d'IA intégré au menu principal, **encore en fabrication**. Il est **fermé par défaut** et se nomme « IA en cours de fabrication ».
+
+**Pour le voir :** Paramètres → Interface → **Mode Alpha**. Le mode Alpha affiche les fonctions non terminées avant tout le monde.
+
+> **Attention :** la version alpha peut encore avoir des bugs. Ne l'utilisez pas en production. Un bandeau le rappelle dans les pages IA.
+
+Quand le mode Alpha est actif :
 
 - **Éditeur Python** Monaco, projets isolés, terminal Python contrôlé (sans shell, venv par projet, limites CPU / RAM).
 - **Datasets** : import CSV / JSON / TXT, édition, découpage.
@@ -194,6 +226,8 @@ Module d'IA intégré au menu principal (`NOVA_AI_ENABLED=true` par défaut) :
 - **IA locale Ollama** : voir [docs/LOCAL-AI.md](docs/LOCAL-AI.md).
 
 Dans le backend Rust, le moteur de neurones est écrit en Rust natif. `python3` sert à exécuter les scripts des projets. Guide complet : [docs/AI_STUDIO.md](docs/AI_STUDIO.md).
+
+Côté serveur, le module reste piloté par `NOVA_AI_ENABLED` (activé par défaut dans `.env.example`). Le mode Alpha est une préférence d'affichage propre à chaque utilisateur.
 
 ---
 
