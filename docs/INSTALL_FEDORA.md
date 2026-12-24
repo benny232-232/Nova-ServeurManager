@@ -80,7 +80,7 @@ Le script est **idempotent** : vous pouvez le relancer. Il met à jour le code e
 
 À la fin, il affiche l'adresse d'accès, le nom du compte administrateur et les étapes recommandées.
 
-Il écrit aussi un fichier récapitulatif : `/etc/nova/nova-installation.txt`. Il liste l'adresse IP, le port, le compte admin, les emplacements (serveur Minecraft, bot Discord, dossier musical, dossiers du gestionnaire de fichiers) et les points à renseigner à la main. Il s'affiche une dernière fois à la fin du script. Pour le relire plus tard :
+Il écrit aussi un fichier récapitulatif : `/etc/nova/nova-installation.txt`. Il liste l'adresse IP, le port, le compte admin, les emplacements (serveur Minecraft, bot Discord, dossier musical, dossiers du gestionnaire de fichiers) et les points à renseigner à la main. Quand l'installation est terminée, le script affiche « INSTALLATION TERMINÉE SUR FEDORA » puis ouvre ce fichier automatiquement (avec `less` dans un terminal). Pour le relire plus tard :
 
 ```bash
 sudo less /etc/nova/nova-installation.txt

@@ -1351,7 +1351,20 @@ $ACCESS_NOTE
 ============================================================================
 EOF
 
-# Affiche le récapitulatif à la fin de l'installation (dernier écran visible).
+# Installation terminée : le récapitulatif s'ouvre automatiquement (dernier écran visible).
+echo
+echo "============================================================================"
+echo " INSTALLATION TERMINÉE SUR FEDORA"
+echo " Ouverture automatique du récapitulatif : $INSTALL_FILE"
+echo "============================================================================"
+echo
 if [[ -s "$INSTALL_FILE" ]]; then
-  cat "$INSTALL_FILE"
+  # Terminal interactif : ouverture dans less (défilement). Sinon : affichage simple.
+  if [[ -t 1 ]] && command -v less >/dev/null 2>&1; then
+    less -R -F -X "$INSTALL_FILE" || cat "$INSTALL_FILE"
+  else
+    cat "$INSTALL_FILE"
+  fi
+else
+  warn "Récapitulatif absent : relisez la configuration dans $ENV_FILE"
 fi

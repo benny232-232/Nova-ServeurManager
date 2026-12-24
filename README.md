@@ -180,7 +180,7 @@ sudo ./scripts/install.sh --admin-user nova-admin
 
 À la fin, le script affiche l'adresse d'accès (par exemple `https://192.0.2.10:8443`), le compte administrateur et les étapes recommandées.
 
-Il écrit aussi un récapitulatif à remplir : `/etc/nova/nova-installation.txt`. Ce fichier liste l'adresse IP, le port, le compte admin, les dossiers (Minecraft, Discord, musique, fichiers) et tout ce qu'il reste à renseigner à la main. Il s'affiche à la fin de l'installation et ne contient aucun mot de passe.
+Il écrit aussi un récapitulatif à remplir : `/etc/nova/nova-installation.txt`. Ce fichier liste l'adresse IP, le port, le compte admin, les dossiers (Minecraft, Discord, musique, fichiers) et tout ce qu'il reste à renseigner à la main. Quand l'installation est terminée, le script affiche « INSTALLATION TERMINÉE SUR FEDORA » puis ouvre ce fichier automatiquement (avec `less` dans un terminal). Il ne contient aucun mot de passe.
 
 ```bash
 sudo less /etc/nova/nova-installation.txt
