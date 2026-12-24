@@ -1,0 +1,34 @@
+# Dépendances et environnements
+.venv/
+venv/
+node_modules/
+desktop/node_modules/
+desktop/release/
+.tools/
+node20/node-v*/
+
+# Builds et caches
+__pycache__/
+*.pyc
+.pytest_cache/
+frontend/dist/
+dist/
+target/
+rust/target/
+*.log
+logs/
+.DS_Store
+
+# Secrets et données locales
+.env
+backend/.env
+*.db
+*.sqlite*
+backend/tests/.data/
+
+# Archives et captures de test
+*.zip
+!node20/*.zip
+screenshots/
+test-results/
+playwright-report/

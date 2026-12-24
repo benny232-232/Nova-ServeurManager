@@ -1,0 +1,80 @@
+#!/bin/bash
+# NOVA Server Manager - helper root : restauration d'une archive du bot Discord.
+# Usage : nova-restore-discord /var/lib/nova/backups/<archive>.tar.gz
+# Refuse tout chemin hors sauvegardes, tout lien et tout chemin absolu ou remontant.
+# Le fichier .env existant n'est JAMAIS écrasé ni supprimé.
+set -euo pipefail
+umask 027
+
+CONF="/etc/nova/helpers.conf"
+[[ -r "$CONF" ]] || { echo "Configuration absente : $CONF" >&2; exit 1; }
+# shellcheck disable=SC1090
+source "$CONF"
+
+: "${DISCORD_DIR:?DISCORD_DIR manquant}"
+NOVA_GROUP="${NOVA_GROUP:-nova}"
+ALLOWED_BASE="/var/lib/nova/backups"
+
+if [[ $# -ne 1 ]]; then
+  echo "Usage : nova-restore-discord <archive.tar.gz>" >&2
+  exit 2
+fi
+
+ARCHIVE="$(readlink -f -- "$1" 2>/dev/null || true)"
+if [[ -z "$ARCHIVE" || ! -f "$ARCHIVE" ]]; then
+  echo "Archive introuvable." >&2
+  exit 1
+fi
+
+case "$ARCHIVE" in
+  "$ALLOWED_BASE"/*) ;;
+  *) echo "Archive hors du dossier de sauvegardes autorisé." >&2; exit 2 ;;
+esac
+
+if [[ ! -d "$DISCORD_DIR" ]]; then
+  echo "Dossier du bot Discord introuvable : $DISCORD_DIR" >&2
+  exit 1
+fi
+
+# Vérification du contenu : pas de chemin absolu, pas de "..", pas de liens symboliques/durs.
+LISTING="$(tar -tzf "$ARCHIVE")"
+if grep -Eq '(^/|(^|/)\.\.(/|$))' <<<"$LISTING"; then
+  echo "Archive non sûre : chemin absolu ou remontant détecté." >&2
+  exit 3
+fi
+if tar -tvzf "$ARCHIVE" | grep -Eq '^[lh]'; then
+  echo "Archive non sûre : liens non pris en charge." >&2
+  exit 3
+fi
+
+# Extraction en dossier temporaire puis copie sans jamais toucher à .env / secrets.
+TMP="$(mktemp -d /tmp/nova-restore-discord.XXXXXX)"
+trap 'rm -rf -- "$TMP"' EXIT
+
+tar -xzf "$ARCHIVE" -C "$TMP" --no-same-owner --no-same-permissions \
+  --exclude='.env' --exclude='.env.*' --exclude='*.env'
+
+# Copie récursive contrôlée (fichiers et dossiers ordinaires uniquement).
+while IFS= read -r -d '' SRC; do
+  REL="${SRC#"$TMP"/}"
+  BASE="$(basename -- "$REL")"
+  case "$BASE" in
+    .env|.env.*|*.env) continue ;;
+  esac
+  DST="$DISCORD_DIR/$REL"
+  if [[ -d "$SRC" ]]; then
+    install -d -m 0750 -o root -g "$NOVA_GROUP" -- "$DST"
+  elif [[ -f "$SRC" ]]; then
+    mkdir -p -- "$(dirname -- "$DST")"
+    install -m 0640 -o root -g "$NOVA_GROUP" -- "$SRC" "$DST"
+  fi
+done < <(find "$TMP" -mindepth 1 \( -type f -o -type d \) -print0)
+
+# Le bot tourne avec son propre utilisateur (ex. bcailliez) : il doit pouvoir lire les fichiers restaurés.
+# On conserve le propriétaire d'origine du dossier Discord quand il est connu.
+OWNER_SPEC="$(stat -c '%u:%g' -- "$DISCORD_DIR" 2>/dev/null || true)"
+if [[ -n "$OWNER_SPEC" && "$OWNER_SPEC" != "0:0" ]]; then
+  chown -R "$OWNER_SPEC" -- "$DISCORD_DIR" 2>/dev/null || true
+fi
+
+echo "Restauration Discord terminée (fichier .env préservé)."

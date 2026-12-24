@@ -1,0 +1,38 @@
+#!/bin/bash
+# NOVA Server Manager - helper root : extinction, redémarrage et annulation.
+# Usage : nova-power <poweroff|reboot> <0|1|5|10|15|30|60>
+#         nova-power cancel
+set -euo pipefail
+umask 022
+
+ACTION="${1:-}"
+SYSTEMCTL="/usr/bin/systemctl"
+SHUTDOWN="/usr/sbin/shutdown"
+[[ -x "$SHUTDOWN" ]] || SHUTDOWN="/usr/bin/shutdown"
+
+case "$ACTION" in
+  poweroff|reboot)
+    DELAY="${2:-}"
+    [[ $# -eq 2 ]] || { echo "Usage : nova-power <poweroff|reboot> <delai>" >&2; exit 2; }
+    case "$DELAY" in
+      0|1|5|10|15|30|60) ;;
+      *) echo "Délai non autorisé (0, 1, 5, 10, 15, 30 ou 60 minutes)." >&2; exit 2 ;;
+    esac
+    if [[ "$DELAY" == "0" ]]; then
+      exec "$SYSTEMCTL" "$ACTION"
+    fi
+    if [[ "$ACTION" == "poweroff" ]]; then
+      exec "$SHUTDOWN" -h "+$DELAY" "Extinction planifiée depuis NOVA Server Manager"
+    else
+      exec "$SHUTDOWN" -r "+$DELAY" "Redémarrage planifié depuis NOVA Server Manager"
+    fi
+    ;;
+  cancel)
+    [[ $# -eq 1 ]] || { echo "Usage : nova-power cancel" >&2; exit 2; }
+    exec "$SHUTDOWN" -c
+    ;;
+  *)
+    echo "Action non autorisée." >&2
+    exit 2
+    ;;
+esac

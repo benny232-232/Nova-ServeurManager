@@ -1,0 +1,66 @@
+#!/bin/bash
+# NOVA Server Manager - helper root : archive du bot Discord SANS secrets.
+# Écrit une archive tar.gz dans /var/lib/nova/backups/staging, appartenant à root:nova (640),
+# puis imprime son chemin sur la sortie standard. Le service NOVA la déplace ensuite.
+# Le dossier Discord n'est jamais accessible directement à l'utilisateur "nova".
+set -euo pipefail
+umask 027
+
+CONF="/etc/nova/helpers.conf"
+[[ -r "$CONF" ]] || { echo "Configuration absente : $CONF" >&2; exit 1; }
+# shellcheck disable=SC1090
+source "$CONF"
+
+: "${DISCORD_DIR:?DISCORD_DIR manquant}"
+: "${BACKUP_STAGING_DIR:?BACKUP_STAGING_DIR manquant}"
+NOVA_GROUP="${NOVA_GROUP:-nova}"
+
+if [[ ! -d "$DISCORD_DIR" ]]; then
+  echo "Dossier du bot Discord introuvable : $DISCORD_DIR" >&2
+  exit 1
+fi
+
+mkdir -p "$BACKUP_STAGING_DIR"
+chown root:"$NOVA_GROUP" "$BACKUP_STAGING_DIR"
+chmod 0750 "$BACKUP_STAGING_DIR"
+
+STAMP="$(date -u +%Y%m%d-%H%M%S)"
+OUT="$BACKUP_STAGING_DIR/discord-${STAMP}-$$.tar.gz"
+
+# Exclusions strictes : jamais de secrets, ni de dépendances/caches volumineux.
+tar -czf "$OUT" \
+  -C "$DISCORD_DIR" \
+  --exclude='.env' \
+  --exclude='.env.*' \
+  --exclude='*.env' \
+  --exclude='node_modules' \
+  --exclude='.git' \
+  --exclude='logs' \
+  --exclude='*.log' \
+  --exclude='*.pem' \
+  --exclude='*.key' \
+  --exclude='*.p12' \
+  --exclude='*.pfx' \
+  --exclude='*.sqlite' \
+  --exclude='*.db' \
+  --exclude='tokens.json' \
+  --exclude='token.json' \
+  --exclude='auth.json' \
+  --exclude='credentials.json' \
+  --exclude='secrets.json' \
+  --exclude='.npm' \
+  --exclude='.cache' \
+  --exclude='.venv' \
+  --exclude='venv' \
+  --exclude='__pycache__' \
+  .
+
+if [[ ! -s "$OUT" ]]; then
+  rm -f -- "$OUT"
+  echo "Archive Discord vide ou impossible à créer." >&2
+  exit 1
+fi
+
+chown root:"$NOVA_GROUP" "$OUT"
+chmod 0640 "$OUT"
+echo "$OUT"

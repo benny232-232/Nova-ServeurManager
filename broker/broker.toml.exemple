@@ -1,0 +1,134 @@
+# Exemple de configuration de nova-broker.
+# Copie : install.sh écrit ce fichier dans /etc/nova/broker.toml (root:root 0644).
+# Aucune valeur secrète ici : les mots de passe passent par PAM.
+
+[broker]
+socket = "/run/nova/broker.sock"
+socket_group = "nova-admin"
+managed_units_file = "/etc/nova/managed-units"
+rate_limit_per_minute = 30
+
+# --- Lecture seule (viewer) ------------------------------------------------
+
+[actions."system.info"]
+role = "viewer"
+program = "/usr/bin/uname"
+argv = ["-a"]
+timeout = 3
+
+[actions."service.status"]
+role = "viewer"
+program = "/usr/bin/systemctl"
+argv = ["is-active", "{unit}"]
+timeout = 5
+
+[actions."service.status".params.unit]
+type = "unit"
+
+[actions."journal.tail"]
+role = "viewer"
+program = "/usr/bin/journalctl"
+argv = ["--unit", "{unit}", "--lines", "{lines}", "--no-pager", "--output=short-iso"]
+timeout = 10
+
+[actions."journal.tail".params.unit]
+type = "unit"
+
+[actions."journal.tail".params.lines]
+type = "int"
+min = 1
+max = 500
+
+# --- Gestion (operator) ----------------------------------------------------
+
+[actions."service.start"]
+role = "operator"
+program = "/usr/bin/systemctl"
+argv = ["start", "{unit}"]
+timeout = 30
+
+[actions."service.start".params.unit]
+type = "unit"
+
+[actions."service.stop"]
+role = "operator"
+program = "/usr/bin/systemctl"
+argv = ["stop", "{unit}"]
+timeout = 30
+
+[actions."service.stop".params.unit]
+type = "unit"
+
+[actions."service.restart"]
+role = "operator"
+program = "/usr/bin/systemctl"
+argv = ["restart", "{unit}"]
+timeout = 45
+
+[actions."service.restart".params.unit]
+type = "unit"
+
+# --- Authentification du compte Linux (PAM, service « nova ») --------------
+
+[actions."auth.login"]
+role = "viewer"
+handler = "pam"
+timeout = 30
+
+[actions."auth.login".params.username]
+type = "pattern"
+pattern = "^[A-Za-z0-9._-]{1,32}$"
+
+[actions."auth.login".params.password]
+type = "secret"
+
+# --- Terminal interactif sous l'identité de l'utilisateur (operator) --------
+
+[actions."spawn_pty"]
+role = "operator"
+handler = "pty"
+timeout = 15
+
+[actions."spawn_pty".params.user]
+type = "pattern"
+pattern = "^[A-Za-z0-9._-]{1,32}$"
+
+[actions."spawn_pty".params.cols]
+type = "int"
+min = 1
+max = 512
+
+[actions."spawn_pty".params.rows]
+type = "int"
+min = 1
+max = 512
+
+[actions."spawn_pty".params.shell]
+type = "text"
+required = false
+
+[actions."resize_pty"]
+role = "operator"
+handler = "pty"
+timeout = 5
+
+[actions."resize_pty".params.session_id]
+type = "text"
+
+[actions."resize_pty".params.cols]
+type = "int"
+min = 1
+max = 512
+
+[actions."resize_pty".params.rows]
+type = "int"
+min = 1
+max = 512
+
+[actions."close_pty"]
+role = "operator"
+handler = "pty"
+timeout = 10
+
+[actions."close_pty".params.session_id]
+type = "text"

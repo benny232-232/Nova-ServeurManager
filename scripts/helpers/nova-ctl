@@ -1,0 +1,40 @@
+#!/bin/bash
+# NOVA Server Manager - helper root : contrôle systemd limité aux unités autorisées.
+# Usage : nova-ctl <start|stop|restart|enable|disable> <unite.service>
+# Appelé uniquement via sudo -n par l'utilisateur système "nova".
+set -euo pipefail
+umask 022
+
+ALLOW_FILE="/etc/nova/managed-units"
+SYSTEMCTL="/usr/bin/systemctl"
+
+if [[ $# -ne 2 ]]; then
+  echo "Usage : nova-ctl <start|stop|restart|enable|disable> <unite.service>" >&2
+  exit 2
+fi
+
+ACTION="$1"
+UNIT="$2"
+
+case "$ACTION" in
+  start|stop|restart|enable|disable) ;;
+  *) echo "Action non autorisée : $ACTION" >&2; exit 2 ;;
+esac
+
+# Nom d'unité strict (pas d'options, pas de chemin).
+if [[ ! "$UNIT" =~ ^[A-Za-z0-9_.@:-]+\.service$ ]]; then
+  echo "Nom d'unité invalide." >&2
+  exit 2
+fi
+
+if [[ ! -f "$ALLOW_FILE" ]]; then
+  echo "Liste des unités gérées absente ($ALLOW_FILE)." >&2
+  exit 3
+fi
+
+if ! grep -Fxq -- "$UNIT" "$ALLOW_FILE"; then
+  echo "Unité non gérée par NOVA : $UNIT" >&2
+  exit 3
+fi
+
+exec "$SYSTEMCTL" "$ACTION" "$UNIT"

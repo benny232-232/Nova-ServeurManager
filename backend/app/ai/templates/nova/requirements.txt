@@ -1,0 +1,3 @@
+numpy>=1.26
+# Optionnel pour tracer des courbes dans le terminal IA du projet :
+# matplotlib>=3.8

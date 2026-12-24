@@ -1,0 +1,31 @@
+[Unit]
+Description=NOVA Server Manager (backend Rust Axum + interface Web + WebSocket)
+Documentation=https://github.com/benny232-232/ferdora-APP-serveur
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nova
+Group=nova
+WorkingDirectory=/opt/nova
+EnvironmentFile=/etc/nova/nova.env
+ExecStart=/opt/nova/bin/nova-server
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+LimitNOFILE=65536
+
+# Durcissement compatible avec les helpers sudo limités et l'accès aux dossiers de jeux.
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+SystemCallArchitectures=native
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

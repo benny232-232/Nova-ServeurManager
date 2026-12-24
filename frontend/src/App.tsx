@@ -1,0 +1,109 @@
+import { Suspense, lazy } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Spinner } from './components/ui';
+import { AuthProvider, useAuth } from './hooks/useAuth';
+import { EventsProvider } from './hooks/useEvents';
+import { PreferencesProvider } from './hooks/usePreferences';
+import { AppLayout } from './layouts/AppLayout';
+import BackupsPage from './pages/BackupsPage';
+import DashboardPage from './pages/DashboardPage';
+import DiscordPage from './pages/DiscordPage';
+import FilesPage from './pages/FilesPage';
+import LoginPage from './pages/LoginPage';
+import MinecraftPage from './pages/MinecraftPage';
+import MonitoringPage from './pages/MonitoringPage';
+import NetworkPage from './pages/NetworkPage';
+import NotFoundPage from './pages/NotFoundPage';
+import NotificationsPage from './pages/NotificationsPage';
+import PlayitPage from './pages/PlayitPage';
+import PowerPage from './pages/PowerPage';
+import ServicesPage from './pages/ServicesPage';
+import SettingsPage from './pages/SettingsPage';
+import TerminalPage from './pages/TerminalPage';
+import UpdatesPage from './pages/UpdatesPage';
+
+// NOVA AI Studio (Monaco, Recharts, panneaux) est chargé à la demande pour garder un démarrage rapide.
+const AiStudioPage = lazy(() => import('./pages/AiStudioPage'));
+// Mon IA locale (moteur Ollama) est aussi chargée à la demande.
+const AiLocalPage = lazy(() => import('./pages/AiLocalPage'));
+const AgentPage = lazy(() => import('./pages/AgentPage'));
+
+function FullScreenLoader() {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-3 text-muted">
+      <Spinner size={26} className="text-primary" />
+      <span className="text-sm">Chargement de NOVA…</span>
+    </div>
+  );
+}
+
+function ProtectedLayout() {
+  const { user, loading } = useAuth();
+  if (loading) return <FullScreenLoader />;
+  if (!user) return <Navigate to="/login" replace />;
+  return <AppLayout />;
+}
+
+function LoginRoute() {
+  const { user, loading } = useAuth();
+  if (loading) return <FullScreenLoader />;
+  if (user) return <Navigate to="/" replace />;
+  return <LoginPage />;
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <PreferencesProvider>
+          <EventsProvider>
+            <Routes>
+              <Route path="/login" element={<LoginRoute />} />
+              <Route element={<ProtectedLayout />}>
+                <Route path="/" element={<DashboardPage />} />
+                <Route path="/terminal" element={<TerminalPage />} />
+                <Route path="/services" element={<ServicesPage />} />
+                <Route path="/minecraft" element={<MinecraftPage />} />
+                <Route path="/discord" element={<DiscordPage />} />
+                <Route path="/playit" element={<PlayitPage />} />
+                <Route
+                  path="/ai"
+                  element={
+                    <Suspense fallback={<FullScreenLoader />}>
+                      <AiStudioPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/ai/local"
+                  element={
+                    <Suspense fallback={<FullScreenLoader />}>
+                      <AiLocalPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/agent"
+                  element={
+                    <Suspense fallback={<FullScreenLoader />}>
+                      <AgentPage />
+                    </Suspense>
+                  }
+                />
+                <Route path="/monitoring" element={<MonitoringPage />} />
+                <Route path="/files" element={<FilesPage />} />
+                <Route path="/network" element={<NetworkPage />} />
+                <Route path="/updates" element={<UpdatesPage />} />
+                <Route path="/backups" element={<BackupsPage />} />
+                <Route path="/power" element={<PowerPage />} />
+                <Route path="/notifications" element={<NotificationsPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
+            </Routes>
+          </EventsProvider>
+        </PreferencesProvider>
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}

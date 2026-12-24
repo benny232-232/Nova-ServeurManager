@@ -1,0 +1,27 @@
+text,intent
+"Bonjour NOVA",salutation
+"Salut NOVA, comment vas-tu ?",salutation
+"Bonjour, peux-tu m'aider ?",salutation
+"Coucou NOVA",salutation
+"Bonsoir NOVA",salutation
+"Merci beaucoup",remerciement
+"Merci pour ton aide",remerciement
+"Je te remercie",remerciement
+"Merci NOVA, c'est parfait",remerciement
+"Au revoir",aurevoir
+"À bientôt NOVA",aurevoir
+"Bonne nuit",aurevoir
+"Salut, à plus tard",aurevoir
+"Quelle heure est-il ?",question
+"Quel temps fait-il ?",question
+"Comment fonctionne un neurone ?",question
+"Qu'est-ce qu'un réseau de neurones ?",question
+"Explique-moi la rétropropagation",question
+"Comment apprendre à une machine ?",question
+"Je ne comprends pas",erreur
+"Il y a une erreur dans mon code",erreur
+"Mon script plante",erreur
+"Peux-tu corriger ce bug ?",erreur
+"Aide-moi s'il te plaît",aide
+"J'ai besoin d'aide",aide
+"Peux-tu m'expliquer ?",aide

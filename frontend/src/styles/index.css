@@ -1,0 +1,846 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   Thèmes NOVA (canaux RGB pour compatibilité avec les opacités Tailwind)
+   ============================================================ */
+:root,
+[data-theme='dark'] {
+  --c-bg: 11 13 18;
+  --c-surface: 18 22 32;
+  --c-card: 24 30 41;
+  --c-border: 39 49 66;
+  --c-input: 15 19 28;
+  --c-primary: 99 102 241;
+  --c-secondary: 139 92 246;
+  --c-success: 34 197 94;
+  --c-danger: 239 68 68;
+  --c-warning: 245 158 11;
+  --c-text: 248 250 252;
+  --c-muted: 148 163 184;
+  --c-ink: 0 0 0;
+  --c-ember: 251 113 33;
+  --c-amber: 250 204 21;
+
+  /* Rayons partagés (connexion web et fenêtre Windows). */
+  --r-card: 24px;
+  --r-field: 14px;
+  --r-panel: 20px;
+}
+
+[data-theme='light'] {
+  --c-bg: 241 245 249;
+  --c-surface: 255 255 255;
+  --c-card: 255 255 255;
+  --c-border: 203 213 225;
+  --c-input: 248 250 252;
+  --c-primary: 79 70 229;
+  --c-secondary: 124 58 237;
+  --c-success: 21 128 61;
+  --c-danger: 220 38 38;
+  --c-warning: 180 83 9;
+  --c-text: 15 23 42;
+  --c-muted: 90 106 128;
+  --c-ink: 255 255 255;
+  --c-ember: 194 65 12;
+  --c-amber: 161 98 7;
+}
+
+[data-theme='midnight'] {
+  --c-bg: 5 6 10;
+  --c-surface: 11 15 25;
+  --c-card: 16 22 36;
+  --c-border: 30 41 59;
+  --c-input: 8 11 18;
+  --c-primary: 129 140 248;
+  --c-secondary: 167 139 250;
+  --c-success: 52 211 153;
+  --c-danger: 248 113 113;
+  --c-warning: 251 191 36;
+  --c-text: 226 232 240;
+  --c-muted: 148 163 184;
+  --c-ink: 0 0 0;
+  --c-ember: 255 122 69;
+  --c-amber: 253 224 71;
+}
+
+[data-theme='custom'] {
+  --c-bg: 11 13 18;
+  --c-surface: 18 22 32;
+  --c-card: 24 30 41;
+  --c-border: 39 49 66;
+  --c-input: 15 19 28;
+  --c-primary: 99 102 241;
+  --c-secondary: 139 92 246;
+  --c-success: 34 197 94;
+  --c-danger: 239 68 68;
+  --c-warning: 245 158 11;
+  --c-text: 248 250 252;
+  --c-muted: 148 163 184;
+  --c-ink: 0 0 0;
+  --c-ember: 251 113 33;
+  --c-amber: 250 204 21;
+}
+
+/* NOVA NEON — thème par défaut : rouge, bleu, jaune, vert sur fond nuit. */
+[data-theme='neon'] {
+  --c-bg: 7 9 15;
+  --c-surface: 13 18 32;
+  --c-card: 18 26 43;
+  --c-border: 34 48 74;
+  --c-input: 11 16 28;
+  --c-primary: 59 130 255;
+  --c-secondary: 88 166 255;
+  --c-success: 46 229 157;
+  --c-danger: 255 61 87;
+  --c-warning: 255 201 60;
+  --c-text: 241 245 255;
+  --c-muted: 143 163 196;
+  --c-ink: 7 9 15;
+  --c-ember: 255 106 40;
+  --c-amber: 255 214 84;
+}
+
+/* Variante claire du thème NEON. */
+[data-theme='neon-light'] {
+  --c-bg: 238 243 251;
+  --c-surface: 255 255 255;
+  --c-card: 255 255 255;
+  --c-border: 205 216 235;
+  --c-input: 246 249 255;
+  --c-primary: 29 78 216;
+  --c-secondary: 59 130 246;
+  --c-success: 6 122 70;
+  --c-danger: 200 30 60;
+  --c-warning: 138 90 0;
+  --c-text: 11 18 32;
+  --c-muted: 75 91 115;
+  --c-ink: 255 255 255;
+  --c-ember: 194 65 12;
+  --c-amber: 161 98 7;
+}
+
+@layer base {
+  html {
+    font-size: var(--base-font-size, 16px);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-bg font-sans text-text antialiased;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(55% 38% at 100% 0%, rgb(var(--c-primary) / 0.11), transparent 62%),
+      radial-gradient(40% 32% at 0% 100%, rgb(var(--c-secondary) / 0.09), transparent 60%);
+  }
+
+  /* NEON : dégradé radial animé très lent + grille discrète. */
+  [data-theme='neon'] body::before,
+  [data-theme='neon-light'] body::before {
+    background:
+      radial-gradient(60% 45% at 12% 8%, rgb(var(--c-primary) / 0.16), transparent 62%),
+      radial-gradient(48% 40% at 88% 92%, rgb(var(--c-success) / 0.1), transparent 64%),
+      radial-gradient(38% 34% at 78% 12%, rgb(var(--c-danger) / 0.08), transparent 62%);
+    animation: nova-bg-drift 32s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  [data-theme='neon'] body::after,
+  [data-theme='neon-light'] body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgb(var(--c-border) / 0.32) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--c-border) / 0.32) 1px, transparent 1px);
+    background-size: 44px 44px;
+    -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 25%, transparent 80%);
+    mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 25%, transparent 80%);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--c-border)) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgb(var(--c-border));
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--c-muted) / 0.55);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  ::selection {
+    background: rgb(var(--c-primary) / 0.35);
+    color: rgb(var(--c-text));
+  }
+
+  :focus-visible {
+    outline: none;
+  }
+
+  code,
+  pre,
+  kbd {
+    @apply font-mono;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-border bg-card shadow-card;
+  }
+
+  .card-hover {
+    @apply transition-all duration-200 hover:border-primary/40 hover:shadow-glow;
+  }
+
+  /* NEON : les cartes deviennent des panneaux HUD à coins coupés. */
+  [data-theme='neon'] .card,
+  [data-theme='neon-light'] .card {
+    border-radius: 0.75rem;
+    clip-path: polygon(
+      14px 0,
+      100% 0,
+      100% calc(100% - 14px),
+      calc(100% - 14px) 100%,
+      0 100%,
+      0 14px
+    );
+  }
+
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium leading-5 transition-all duration-150 focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply btn shadow-glow;
+    color: rgb(var(--c-ink));
+    background-image: linear-gradient(135deg, rgb(var(--c-primary)), rgb(var(--c-secondary)));
+  }
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+  .btn-primary:active:not(:disabled) {
+    filter: brightness(0.96);
+  }
+
+  .btn-secondary {
+    @apply btn border border-border bg-surface text-text hover:border-primary/50 hover:bg-card;
+  }
+
+  .btn-ghost {
+    @apply btn text-muted hover:bg-card hover:text-text;
+  }
+
+  .btn-outline {
+    @apply btn border border-border bg-transparent text-text hover:border-primary/50 hover:bg-primary/10;
+  }
+
+  .btn-danger {
+    @apply btn bg-danger hover:brightness-110;
+    color: rgb(var(--c-ink));
+  }
+
+  .btn-success {
+    @apply btn bg-success hover:brightness-110;
+    color: rgb(var(--c-ink));
+  }
+
+  .btn-warning {
+    @apply btn bg-warning text-black hover:brightness-105;
+  }
+
+  .btn-sm {
+    @apply gap-1.5 rounded-lg px-2.5 py-1.5 text-xs;
+  }
+
+  .btn-lg {
+    @apply rounded-xl px-5 py-3 text-base;
+  }
+
+  .btn-icon {
+    @apply inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-muted transition-colors hover:bg-card hover:text-text focus-visible:ring-2 focus-visible:ring-primary/60 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-border bg-input px-3.5 py-2.5 text-sm text-text placeholder:text-muted/60 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .input-sm {
+    @apply rounded-lg px-2.5 py-1.5 text-xs;
+  }
+
+  .label {
+    @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-muted;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold leading-5;
+  }
+
+  .badge-success {
+    @apply badge bg-success/15 text-success;
+  }
+  .badge-danger {
+    @apply badge bg-danger/15 text-danger;
+  }
+  .badge-warning {
+    @apply badge bg-warning/15 text-warning;
+  }
+  .badge-info {
+    @apply badge bg-primary/15 text-primary;
+  }
+  .badge-primary {
+    @apply badge bg-primary/15 text-primary;
+  }
+  .badge-muted {
+    @apply badge bg-muted/15 text-muted;
+  }
+
+  .nav-item {
+    @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted transition-all duration-150 hover:bg-card hover:text-text;
+  }
+
+  .nav-item-active {
+    @apply bg-primary/15 text-text shadow-[inset_0_0_0_1px_rgb(var(--c-primary)/0.35)];
+  }
+  .nav-item-active svg {
+    color: rgb(var(--c-primary));
+  }
+
+  .table-pro {
+    @apply w-full border-collapse text-left text-sm;
+  }
+  .table-pro thead th {
+    @apply whitespace-nowrap border-b border-border px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted;
+  }
+  .table-pro tbody td {
+    @apply border-b border-border/60 px-3 py-2.5 align-middle;
+  }
+  .table-pro tbody tr {
+    @apply transition-colors hover:bg-surface/60;
+  }
+  .table-pro tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  .code-block {
+    @apply overflow-auto rounded-xl border border-border bg-[rgb(var(--c-input))] p-3.5 font-mono text-xs leading-relaxed text-text;
+  }
+
+  .kbd {
+    @apply inline-flex items-center rounded-md border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted;
+  }
+
+  .divider {
+    @apply my-4 h-px w-full bg-border/70;
+  }
+
+  .skeleton {
+    @apply animate-pulse rounded-lg bg-border/50;
+  }
+
+  .section-title {
+    @apply text-xs font-semibold uppercase tracking-wider text-muted;
+  }
+
+  .link {
+    @apply text-primary underline-offset-2 transition hover:underline;
+  }
+
+  .stat-value {
+    @apply font-sans text-2xl font-bold tracking-tight text-text;
+  }
+}
+
+/* ============================================================
+   NOVA NEON — primitives futuristes (CSS pur, sans dépendance)
+   ============================================================ */
+
+/* Aperçus de thème de la page Paramètres : valeurs fixes, lues par classe.
+   Aucune couleur n'est écrite dans le code TypeScript. */
+.theme-preview {
+  background: rgb(var(--pv-bg, var(--c-bg)));
+}
+.theme-preview--neon {
+  --pv-bg: 7 9 15;
+  --pv-card: 18 26 43;
+  --pv-accent: 59 130 255;
+  --pv-text: 241 245 255;
+}
+.theme-preview--neon-light {
+  --pv-bg: 238 243 251;
+  --pv-card: 255 255 255;
+  --pv-accent: 29 78 216;
+  --pv-text: 11 18 32;
+}
+.theme-preview--dark {
+  --pv-bg: 11 13 18;
+  --pv-card: 24 30 41;
+  --pv-accent: 99 102 241;
+  --pv-text: 248 250 252;
+}
+.theme-preview--light {
+  --pv-bg: 241 245 249;
+  --pv-card: 255 255 255;
+  --pv-accent: 79 70 229;
+  --pv-text: 15 23 42;
+}
+.theme-preview--midnight {
+  --pv-bg: 5 6 10;
+  --pv-card: 16 22 36;
+  --pv-accent: 129 140 248;
+  --pv-text: 226 232 240;
+}
+
+/* Ligne de signature 4 couleurs en haut de la fenêtre. */
+.nova-signature {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 60;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--c-danger)),
+    rgb(var(--c-warning)),
+    rgb(var(--c-success)),
+    rgb(var(--c-primary)),
+    rgb(var(--c-danger))
+  );
+  background-size: 200% 100%;
+  animation: nova-signature-flow 9s linear infinite;
+}
+
+/* Panneau HUD : bordure fine, coins coupés, lueur douce au survol et au focus. */
+.hud {
+  position: relative;
+  border: 1px solid rgb(var(--c-border));
+  background: rgb(var(--c-card));
+  clip-path: polygon(
+    14px 0,
+    100% 0,
+    100% calc(100% - 14px),
+    calc(100% - 14px) 100%,
+    0 100%,
+    0 14px
+  );
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.hud:hover,
+.hud:focus-within {
+  border-color: rgb(var(--c-primary) / 0.55);
+  box-shadow:
+    0 0 0 1px rgb(var(--c-primary) / 0.22),
+    0 0 22px -6px rgb(var(--c-primary) / 0.45);
+}
+
+.hud-flat {
+  position: relative;
+  border: 1px solid rgb(var(--c-border));
+  background: rgb(var(--c-card));
+  clip-path: polygon(
+    14px 0,
+    100% 0,
+    100% calc(100% - 14px),
+    calc(100% - 14px) 100%,
+    0 100%,
+    0 14px
+  );
+}
+
+/* Loader en dégradé rouge → jaune → vert → bleu. */
+.nova-loader {
+  display: inline-block;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background: conic-gradient(
+    from 0deg,
+    rgb(var(--c-danger)),
+    rgb(var(--c-warning)),
+    rgb(var(--c-success)),
+    rgb(var(--c-primary)),
+    rgb(var(--c-danger))
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), black calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), black calc(100% - 3px));
+  animation: nova-spin 1.1s linear infinite;
+}
+
+/* Anneau de statut pulsant (SVG ou pastille). */
+.status-ring {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: currentColor;
+  color: rgb(var(--c-muted));
+  box-shadow: 0 0 0 0 currentColor;
+  animation: nova-ring-pulse 1.8s ease-out infinite;
+}
+.status-ring--ok {
+  color: rgb(var(--c-success));
+}
+.status-ring--warn {
+  color: rgb(var(--c-warning));
+}
+.status-ring--danger {
+  color: rgb(var(--c-danger));
+}
+.status-ring--info {
+  color: rgb(var(--c-primary));
+}
+
+/* ============================================================
+   Connexion — cartes arrondies, accents rouge/jaune, animations
+   ============================================================ */
+
+@property --nova-border-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* Rayons partagés, utilisables depuis le TSX sans couleur en dur. */
+.radius-card {
+  border-radius: var(--r-card);
+}
+.radius-panel {
+  border-radius: var(--r-panel);
+}
+.radius-field {
+  border-radius: var(--r-field);
+}
+.radius-pill {
+  border-radius: 999px;
+}
+
+/* Panneau arrondi : remplace les coins coupés du HUD. */
+.hud--round {
+  clip-path: none;
+  border-radius: var(--r-card);
+  overflow: hidden;
+}
+
+.hud--round:hover,
+.hud--round:focus-within {
+  border-color: rgb(var(--c-ember) / 0.5);
+  box-shadow:
+    0 0 0 1px rgb(var(--c-primary) / 0.22),
+    0 0 34px -10px rgb(var(--c-ember) / 0.5),
+    0 0 70px -26px rgb(var(--c-amber) / 0.45);
+}
+
+/* Bordure fine animée : rouge → jaune → bleu, très lente. */
+.hud--glow-border::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--nova-border-angle),
+    rgb(var(--c-ember) / 0.9),
+    rgb(var(--c-amber) / 0.75),
+    rgb(var(--c-primary) / 0.5),
+    rgb(var(--c-ember) / 0.9)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: nova-border-turn 20s linear infinite;
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+/* Halos chauds du décor : position et taille en CSS, couleur par jeton. */
+.login-halo {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(120px);
+  pointer-events: none;
+  animation: nova-halo-breathe 16s ease-in-out infinite alternate;
+}
+.login-halo--ember {
+  width: 34rem;
+  height: 34rem;
+  right: -12rem;
+  top: -10rem;
+  background: radial-gradient(circle, rgb(var(--c-ember) / 0.26), transparent 68%);
+}
+.login-halo--amber {
+  width: 26rem;
+  height: 26rem;
+  left: -8rem;
+  bottom: -10rem;
+  background: radial-gradient(circle, rgb(var(--c-amber) / 0.22), transparent 70%);
+  animation-delay: -6s;
+}
+.login-halo--blue {
+  width: 28rem;
+  height: 28rem;
+  left: 34%;
+  top: 38%;
+  background: radial-gradient(circle, rgb(var(--c-primary) / 0.16), transparent 70%);
+  animation-delay: -3s;
+}
+
+/* Champ de la connexion : halo jaune au focus. */
+.login-field:focus {
+  border-color: rgb(var(--c-amber));
+  box-shadow:
+    0 0 0 3px rgb(var(--c-amber) / 0.22),
+    0 0 22px -8px rgb(var(--c-ember) / 0.55);
+}
+.login-field:focus-visible {
+  outline: none;
+}
+
+/* Apparition échelonnée : 100 ms de décalage, 160 ms de mouvement. */
+.login-step {
+  animation: nova-step-in 160ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.login-step-1 {
+  animation-delay: 0ms;
+}
+.login-step-2 {
+  animation-delay: 50ms;
+}
+.login-step-3 {
+  animation-delay: 100ms;
+}
+
+/* Champ refusé : secousse courte, jamais en boucle. */
+.login-shake {
+  animation: nova-shake 200ms ease-in-out both;
+}
+
+@keyframes nova-border-turn {
+  to {
+    --nova-border-angle: 360deg;
+  }
+}
+
+@keyframes nova-halo-breathe {
+  0% {
+    transform: scale(0.94);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+
+@keyframes nova-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nova-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+/* Ligne de signature : plus épaisse, dominante rouge et jaune. */
+.nova-signature {
+  height: 4px;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--c-danger)),
+    rgb(var(--c-danger)) 22%,
+    rgb(var(--c-warning)) 38%,
+    rgb(var(--c-amber)) 50%,
+    rgb(var(--c-success)) 70%,
+    rgb(var(--c-primary)) 88%,
+    rgb(var(--c-danger))
+  );
+  background-size: 200% 100%;
+}
+
+/* Jauge circulaire : --gauge-value de 0 à 100. */
+.gauge {
+  --gauge-value: 0;
+  --gauge-size: 84px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--gauge-size);
+  height: var(--gauge-size);
+  border-radius: 999px;
+  background: conic-gradient(
+    rgb(var(--c-primary)) calc(var(--gauge-value) * 1%),
+    rgb(var(--c-border) / 0.55) 0
+  );
+}
+.gauge::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 999px;
+  background: rgb(var(--c-card));
+}
+.gauge > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Scanlines : à réserver au terminal et à la console IA. */
+.scanlines {
+  position: relative;
+}
+.scanlines::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgb(var(--c-text) / 0.04) 0,
+    rgb(var(--c-text) / 0.04) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+@keyframes nova-bg-drift {
+  0% {
+    transform: translate3d(-1.5%, -1%, 0) scale(1.02);
+  }
+  100% {
+    transform: translate3d(1.5%, 1%, 0) scale(1.06);
+  }
+}
+
+@keyframes nova-signature-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+@keyframes nova-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes nova-ring-pulse {
+  0% {
+    box-shadow: 0 0 0 0 currentColor;
+    opacity: 1;
+  }
+  70% {
+    box-shadow: 0 0 0 6px transparent;
+    opacity: 0.75;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+    opacity: 1;
+  }
+}
+
+/* Réglage « Effets visuels » : Réduit = couleurs gardées, animations coupées. */
+[data-effects='reduced'] *,
+[data-effects='reduced'] *::before,
+[data-effects='reduced'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+[data-effects='reduced'] .scanlines::after {
+  display: none;
+}
+
+/* Réglage « Effets visuels » : Aucun = ni animation, ni scanlines, ni dégradé animé. */
+[data-effects='none'] *,
+[data-effects='none'] *::before,
+[data-effects='none'] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+[data-effects='none'] .scanlines::after {
+  display: none;
+}
+[data-effects='none'] .nova-signature {
+  background-position: 0% 50%;
+}
+
+/* Sur petit écran, le fond animé s'arrête (budget d'images). */
+@media (max-width: 640px) {
+  [data-theme='neon'] body::before,
+  [data-theme='neon-light'] body::before {
+    animation: none;
+  }
+}
+
+/* xterm occupe tout son conteneur */
+.xterm-wrapper .xterm {
+  height: 100%;
+  padding: 10px 12px;
+}
+.xterm-wrapper .xterm-viewport {
+  background-color: transparent !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
