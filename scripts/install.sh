@@ -216,9 +216,17 @@ done
 
 # --------------------------------------------------------------------------- 1. Interface Web compilée
 step "Vérification de l'interface Web"
+# Reconstruit l'interface si elle est absente OU si les sources sont plus récentes que le build.
+NEED_FRONTEND_BUILD=0
 if [[ ! -f "$PROJECT_DIR/frontend/dist/index.html" ]]; then
+  NEED_FRONTEND_BUILD=1
+elif find "$PROJECT_DIR/frontend/src" "$PROJECT_DIR/frontend/package.json" "$PROJECT_DIR/frontend/package-lock.json" \
+       -type f -newer "$PROJECT_DIR/frontend/dist/index.html" -print -quit 2>/dev/null | grep -q .; then
+  NEED_FRONTEND_BUILD=1
+fi
+if [[ "$NEED_FRONTEND_BUILD" -eq 1 ]]; then
   if command -v npm >/dev/null 2>&1; then
-    echo "Interface non compilée : construction avec npm (cela peut prendre une minute)…"
+    echo "Interface à construire ou à mettre à jour : construction avec npm (cela peut prendre une minute)…"
     (cd "$PROJECT_DIR/frontend" && npm ci --no-audit --no-fund && npm run build)
   else
     die "frontend/dist est absent. Installez Node.js (sudo dnf install -y nodejs npm), puis : cd frontend && npm ci && npm run build"
