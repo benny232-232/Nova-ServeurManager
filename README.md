@@ -151,7 +151,7 @@ sudo ./scripts/install.sh --admin-user admin
 #   Mode non interactif : NOVA_ADMIN_PASSWORD='...' sudo -E ./scripts/install.sh
 ```
 
-À la fin, le script affiche l'adresse d'accès (par exemple `http://192.168.1.20:8443`), le compte administrateur et les étapes recommandées.
+À la fin, le script affiche l'adresse d'accès (par exemple `http://192.0.2.10:8443`), le compte administrateur et les étapes recommandées.
 
 - **Aucun certificat à approuver** : par défaut le serveur écoute en **HTTPS** (`https://<ip>:8443`, ou le port choisi avec `--port` ; évitez `9090`, déjà utilisé par Cockpit sur Fedora Server) avec un certificat auto-signé généré automatiquement. L'application Windows accepte automatiquement le certificat de l'adresse configurée : rien à approuver, rien à importer. Dans un navigateur, acceptez simplement l'avertissement (ou utilisez `tailscale cert`).
 - **HTTP sans certificat** (optionnel) : `sudo ./scripts/install.sh --no-tls` désactive TLS (`http://<ip>:8443`). Sur le réseau local, le mot de passe circule alors en clair : réservez ce mode au réseau de confiance ou à Tailscale. Relancer `install.sh` sans `--no-tls` revient en HTTPS.
@@ -186,7 +186,7 @@ sudo bash /root/desinstaller.sh --purge
 
 > Détails complets : [docs/WINDOWS.md](docs/WINDOWS.md)
 
-L'application Windows embarque l'interface NOVA dans une fenêtre native. Elle se connecte au serveur Fedora de deux façons : **SSH** (recommandée, comme Celestech Server Manager : adresse, port 22, utilisateur `bcailliez`, mot de passe ou clé privée, tunnel local vers le port de NOVA, clé d'hôte vérifiée) ou **adresse directe HTTP(S)** (certificat du serveur accepté automatiquement).
+L'application Windows embarque l'interface NOVA dans une fenêtre native. Elle se connecte au serveur Fedora de deux façons : **SSH** (recommandée, comme Celestech Server Manager : adresse, port 22, utilisateur `nova-admin`, mot de passe ou clé privée, tunnel local vers le port de NOVA, clé d'hôte vérifiée) ou **adresse directe HTTP(S)** (certificat du serveur accepté automatiquement).
 
 ```powershell
 cd desktop
@@ -198,7 +198,7 @@ Pour construire l'installateur sans droits administrateur, double-cliquez sur **
 
 Pour lancer NOVA sur Windows, double-cliquez sur **`installer-nova.bat`** à la racine du dossier : il installe Node.js 20 si besoin en version portable dans `%LOCALAPPDATA%\NOVA\node20` (archive ZIP incluse dans `node20/`, sinon téléchargée depuis nodejs.org et vérifiée par empreinte SHA-256), **sans aucun droit administrateur**, puis appelle `lancer-nova.bat` qui installe les dépendances au premier lancement et ouvre l'application. Ensuite, **`lancer-nova.bat`** suffit pour les lancements suivants : il ouvre la version du dossier (`desktop\release\win-unpacked`, sinon les sources via Electron avec `npm install` pour Electron et `ssh2`, sinon l'application installée).
 
-- Au premier lancement, un **écran local de connexion** propose l'onglet **Connexion SSH (recommandée)** : adresse `192.168.1.35`, port `22`, utilisateur `bcailliez`, mot de passe Linux ou clé privée, port NOVA détecté automatiquement (`9090`, `8443`, puis les autres ports en écoute sur le serveur) si le champ est laissé vide. À la première connexion, l'empreinte de la clé SSH du serveur est affichée (comme Celestech Server Manager) ; une clé modifiée ensuite est refusée. L'application teste le tunnel puis charge l'interface. L'onglet **Adresse HTTPS / HTTP** reste disponible (adresse directe, certificat accepté automatiquement, sans approbation).
+- Au premier lancement, un **écran local de connexion** propose l'onglet **Connexion SSH (recommandée)** : adresse `192.0.2.10`, port `22`, utilisateur `nova-admin`, mot de passe Linux ou clé privée, port NOVA détecté automatiquement (`9090`, `8443`, puis les autres ports en écoute sur le serveur) si le champ est laissé vide. À la première connexion, l'empreinte de la clé SSH du serveur est affichée (comme Celestech Server Manager) ; une clé modifiée ensuite est refusée. L'application teste le tunnel puis charge l'interface. L'onglet **Adresse HTTPS / HTTP** reste disponible (adresse directe, certificat accepté automatiquement, sans approbation).
 - Démarrage automatique avec Windows (case à cocher dans Paramètres → Serveur), notifications système, plein écran F11, menu « Adresse du serveur… » (Ctrl+,).
 - Mises à jour automatiques via `electron-updater` : définissez `NOVA_UPDATE_URL` (HTTPS, dépôt générique `latest.yml`) avant le build ou `updateUrl` dans `settings.json`.
 - L'archive fournie ne contient **pas** l'exécutable : il doit être construit sous Windows avec les commandes ci-dessus (l'installateur NSIS nécessite Windows ou Wine).

@@ -2,7 +2,7 @@
 
 L'application Windows **NOVA Server Manager** est une fenêtre native Electron qui charge l'interface NOVA servie par votre serveur Fedora. Elle se connecte de deux façons :
 
-- **SSH (recommandée, comme Celestech Server Manager)** : connexion SSH au serveur Fedora avec votre compte Linux (par défaut `192.168.1.35`, port 22, `bcailliez`, mot de passe ou clé privée), vérification de la clé d'hôte, puis tunnel TCP local vers le port de NOVA (`8443` par défaut ; `9090` est souvent Cockpit sur Fedora Server). Aucun port à ouvrir, aucun certificat à approuver.
+- **SSH (recommandée, comme Celestech Server Manager)** : connexion SSH au serveur Fedora avec votre compte Linux (par défaut `192.0.2.10`, port 22, `nova-admin`, mot de passe ou clé privée), vérification de la clé d'hôte, puis tunnel TCP local vers le port de NOVA (`8443` par défaut ; `9090` est souvent Cockpit sur Fedora Server). Aucun port à ouvrir, aucun certificat à approuver.
 - **Adresse directe HTTPS/HTTP** : l'application charge l'interface servie par le serveur et accepte automatiquement son certificat (auto-signé accepté).
 
 Elle n'embarque aucun secret en clair : le mot de passe SSH n'est mémorisé, si vous le demandez, que chiffré par le compte Windows (DPAPI via `safeStorage`) ; sinon il reste en mémoire pour la session. Les dépendances incluent `ssh2`. 
@@ -55,24 +55,24 @@ Caractéristiques de l'installateur :
 
 1. Démarrez l'installateur, puis ouvrez **NOVA Server Manager**.
 2. L'écran local **« Connexion au serveur »** s'affiche (fichier local `connect.html`, aucune ressource distante). L'onglet **Connexion SSH (recommandée)** est sélectionné par défaut (mêmes réglages que Celestech Server Manager) :
-   - Adresse IP / nom d'hôte : `192.168.1.35` (ou l'adresse de votre serveur)
+   - Adresse IP / nom d'hôte : `192.0.2.10` (ou l'adresse de votre serveur)
    - Port SSH : `22`
-   - Utilisateur Linux : `bcailliez`
-   - Authentification : **Mot de passe** (celui de `bcailliez` sur le serveur Fedora, le même que pour `ssh` / `scp`), ou **Clé SSH** (fichier privé + phrase secrète éventuelle)
+   - Utilisateur Linux : `nova-admin`
+   - Authentification : **Mot de passe** (celui de `nova-admin` sur le serveur Fedora, le même que pour `ssh` / `scp`), ou **Clé SSH** (fichier privé + phrase secrète éventuelle)
    - Port de NOVA (facultatif) : laissez vide pour une **détection automatique** (`9090`, `8443`, puis les autres ports en écoute sur le serveur, lus par SSH). Vous pouvez aussi saisir le port exact (voir `/etc/nova/nova.env` sur le serveur)
 3. Cliquez sur **Tester la connexion**.
    - Première connexion : l'application affiche l'empreinte SHA-256 de la clé d'hôte du serveur. Comparez-la avec `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` sur le serveur, puis cliquez sur **Faire confiance à ce serveur**. Si la clé change plus tard, la connexion est refusée (protection contre l'usurpation), comme dans Celestech Server Manager.
    - Le tunnel SSH puis le test trouvent automatiquement le port de NOVA (`9090`, `8443`, puis les ports en écoute sur le serveur). Si SSH fonctionne mais que NOVA ne répond sur aucun port, l'application indique l'état du service `nova` et la cause probable (service arrêté, port 9090 occupé par Cockpit…).
 4. Cliquez sur **Se connecter** : l'application ouvre le tunnel SSH, charge l'interface NOVA, et se reconnecte automatiquement au prochain démarrage (avec le secret mémorisé s'il a été chiffré par Windows). Connectez-vous ensuite avec votre compte NOVA.
 
-> NOVA doit être installé et démarré sur le serveur Fedora (`sudo ./scripts/install.sh --port 8443 --admin-user bcailliez`). Sur Fedora Server, le port `9090` est déjà utilisé par Cockpit : gardez `8443`. Le tunnel SSH joint `127.0.0.1:<port NOVA>` sur le serveur : le port NOVA n'a pas besoin d'être exposé sur le réseau.
+> NOVA doit être installé et démarré sur le serveur Fedora (`sudo ./scripts/install.sh --port 8443 --admin-user nova-admin`). Sur Fedora Server, le port `9090` est déjà utilisé par Cockpit : gardez `8443`. Le tunnel SSH joint `127.0.0.1:<port NOVA>` sur le serveur : le port NOVA n'a pas besoin d'être exposé sur le réseau.
 
 ### Onglet « Adresse HTTPS / HTTP » (mode direct)
 
-Si vous préférez ne pas passer par SSH, cliquez sur l'onglet **Adresse HTTPS / HTTP** et saisissez l'adresse du serveur, par exemple `https://192.168.1.35:8443` (le port est celui configuré à l'installation : `8443` par défaut ; sur Fedora Server, `9090` est Cockpit, pas NOVA). Un simple `192.168.1.35:8443` est accepté : l'application essaie HTTPS puis HTTP.
-   - `https://192.168.1.20:8443` (réseau local, **configuration par défaut de `install.sh`**)
+Si vous préférez ne pas passer par SSH, cliquez sur l'onglet **Adresse HTTPS / HTTP** et saisissez l'adresse du serveur, par exemple `https://192.0.2.10:8443` (le port est celui configuré à l'installation : `8443` par défaut ; sur Fedora Server, `9090` est Cockpit, pas NOVA). Un simple `192.0.2.10:8443` est accepté : l'application essaie HTTPS puis HTTP.
+   - `https://192.0.2.10:8443` (réseau local, **configuration par défaut de `install.sh`**)
    - `https://nova.tailXXXX.ts.net:8443` (Tailscale, certificat auto-signé ou `tailscale cert`)
-   - `http://192.168.1.20:8443` (uniquement si le serveur a été installé avec `install.sh --no-tls`)
+   - `http://192.0.2.10:8443` (uniquement si le serveur a été installé avec `install.sh --no-tls`)
 
 La fin de l'installation sur Fedora et `hostname -I` affichent l'adresse IPv4 locale et le port du serveur.
 Cliquez sur **Tester la connexion** : l'application appelle `GET /api/health` et confirme qu'il s'agit bien de NOVA. Le certificat HTTPS du serveur est accepté automatiquement. Cliquez sur **Se connecter** : l'adresse est enregistrée et l'interface NOVA s'affiche.
@@ -135,7 +135,7 @@ Sécurité : l'URL doit être en HTTPS sans identifiants. `electron-updater` vé
 
 | Symptôme | Solution |
 | --- | --- |
-| SSH : « Authentification refusée » | Vérifiez l'utilisateur (`bcailliez`) et le mot de passe Linux du serveur (celui de `ssh` / `scp`), ou la clé privée et sa phrase secrète |
+| SSH : « Authentification refusée » | Vérifiez l'utilisateur (`nova-admin`) et le mot de passe Linux du serveur (celui de `ssh` / `scp`), ou la clé privée et sa phrase secrète |
 | SSH : « Connexion refusée par … :22 » | `sshd` n'écoute pas ou le port SSH est différent : sur le serveur, `sudo systemctl status sshd` et `ss -tlnp | grep sshd` |
 | SSH : « NOVA ne répond sur aucun des ports testés… » | Lisez la fin du message (état de `nova.service`, Cockpit sur `9090`…). Sur le serveur : `sudo systemctl status nova --no-pager ; sudo journalctl -u nova -n 30 --no-pager ; sudo ss -tlnp | grep nova`. Si NOVA tourne sur `9090` (déjà pris par Cockpit) : `sudo sed -i 's/^NOVA_PORT=.*/NOVA_PORT=8443/' /etc/nova/nova.env && sudo systemctl restart nova` |
 | SSH : « La clé d'hôte du serveur a changé » | Le serveur a été réinstallé ou son adresse a changé de machine. Vérifiez `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` sur le serveur, puis supprimez `%APPDATA%\nova-desktop\known_hosts.json` et reconnectez-vous |

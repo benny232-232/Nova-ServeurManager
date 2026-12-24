@@ -610,7 +610,7 @@
               <div class="row2">
                 <div class="field">
                   <label for="ssh-host">Adresse IP / nom d’hôte</label>
-                  <input id="ssh-host" name="ssh-host" type="text" spellcheck="false" placeholder="192.168.1.52"
+                  <input id="ssh-host" name="ssh-host" type="text" spellcheck="false" placeholder="192.0.2.10"
                          autocomplete="off" aria-describedby="help-host" />
                   <span class="help" id="help-host">IPv4, IPv6 ou nom de domaine, sans port.</span>
                   <p class="field-error" id="err-host" hidden></p>
@@ -628,7 +628,7 @@
               <legend><b>2</b>Identité</legend>
               <div class="field">
                 <label for="ssh-user">Utilisateur Linux</label>
-                <input id="ssh-user" name="ssh-user" type="text" spellcheck="false" placeholder="bcailliez"
+                <input id="ssh-user" name="ssh-user" type="text" spellcheck="false" placeholder="nova-admin"
                        autocomplete="username" aria-describedby="err-user" />
                 <p class="field-error" id="err-user" hidden></p>
               </div>
@@ -704,8 +704,8 @@
               <legend><b>1</b>Serveur</legend>
               <div class="field">
                 <label for="url">Adresse du serveur</label>
-                <input id="url" name="url" type="url" spellcheck="false" placeholder="https://192.168.1.52:8443" aria-describedby="help-url err-url" />
-                <span class="help" id="help-url">Exemple : https://192.168.1.52:8443 (9090 est réservé à Cockpit). Un serveur installé avec --no-tls s’utilise en http://…</span>
+                <input id="url" name="url" type="url" spellcheck="false" placeholder="https://192.0.2.10:8443" aria-describedby="help-url err-url" />
+                <span class="help" id="help-url">Exemple : https://192.0.2.10:8443 (9090 est réservé à Cockpit). Un serveur installé avec --no-tls s’utilise en http://…</span>
                 <p class="field-error" id="err-url" hidden></p>
               </div>
             </fieldset>

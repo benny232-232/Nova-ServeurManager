@@ -9,7 +9,8 @@
  */
 (function () {
   // novaPort vide = détection automatique (9090, puis 8443).
-  const DEFAULTS = { host: '192.168.1.52', port: '22', username: 'bcailliez', novaPort: '' };
+  // Exemples imaginaires (documentation) : à remplacer par les valeurs de votre serveur.
+  const DEFAULTS = { host: '192.0.2.10', port: '22', username: 'nova-admin', novaPort: '' };
 
   const $ = (id) => document.getElementById(id);
 
