@@ -56,6 +56,7 @@ Services systemd, terminal réel, console Minecraft, bot Discord, tunnel Playit,
 | **Fichiers** | Navigateur multi-racines sécurisé : lecture, édition, upload, téléchargement, renommage, copie, déplacement, suppression, recherche. |
 | **NOVA AI Studio** | **En cours de fabrication (alpha)** : éditeur Python, projets isolés, datasets, réseaux de neurones NumPy, entraînement, modèles, assistant local. Fermé par défaut : voir [NOVA AI Studio](#nova-ai-studio-en-cours-de-fabrication). |
 | **Réseau** | Interfaces, ports en écoute, Tailscale, firewalld, diagnostics (ip, route, DNS, ss, nmcli). |
+| **Diagnostic NOVA** | Rapport unique : note de santé (0-100), recommandations, ressources, services, réseau et version. Copie ou téléchargement en Markdown. |
 | **Mises à jour** | `dnf check-update`, liste des paquets, historique, lancement des mises à jour avec suivi. |
 | **Sauvegardes** | Monde Minecraft, configuration, mods, configuration NOVA, bot Discord, fichiers choisis. Restauration avec confirmation forte. |
 | **Alimentation** | Extinction et redémarrage différés ou immédiats. Confirmation forte : texte exact + mot de passe + délai. |
@@ -291,6 +292,7 @@ Quand le mode Alpha est actif :
 - **Réseaux de neurones** multicouches NumPy : classification, régression, entraînement en arrière-plan (pause / reprise / arrêt), visualisation SVG.
 - **Modèles** : évaluation, comparaison, export.
 - **Assistant local** déterministe : suggère, n'applique jamais automatiquement.
+- **Isolation des pannes** : une erreur dans un panneau ou une page affiche un message local. Le menu et le reste de NOVA restent utilisables (plus d'écran blanc).
 - **IA locale Ollama** : voir [docs/LOCAL-AI.md](docs/LOCAL-AI.md).
 
 Dans le backend Rust, le moteur de neurones est écrit en Rust natif. `python3` sert à exécuter les scripts des projets. Guide complet : [docs/AI_STUDIO.md](docs/AI_STUDIO.md).

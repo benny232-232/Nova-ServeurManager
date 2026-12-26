@@ -9,6 +9,7 @@ import { AppLayout } from './layouts/AppLayout';
 import AudioPage from './pages/AudioPage';
 import BackupsPage from './pages/BackupsPage';
 import DashboardPage from './pages/DashboardPage';
+import DiagnosticPage from './pages/DiagnosticPage';
 import DiscordPage from './pages/DiscordPage';
 import FilesPage from './pages/FilesPage';
 import LoginPage from './pages/LoginPage';
@@ -112,6 +113,7 @@ export default function App() {
                 <Route path="/monitoring" element={<MonitoringPage />} />
                 <Route path="/files" element={<FilesPage />} />
                 <Route path="/network" element={<NetworkPage />} />
+                <Route path="/diagnostic" element={<DiagnosticPage />} />
                 <Route path="/updates" element={<UpdatesPage />} />
                 <Route path="/backups" element={<BackupsPage />} />
                 <Route path="/power" element={<PowerPage />} />

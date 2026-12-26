@@ -163,7 +163,7 @@ export function AiTrainingPanel({ projectId, canUse, selectedRunId, onSelectRun,
   const loadRuns = useCallback(async () => {
     try {
       const response = await aiApi.listRuns(projectId, 30);
-      setRuns(response.runs);
+      setRuns(Array.isArray(response.runs) ? response.runs : []);
     } catch {
       // silencieux : la liste se rafraîchit au prochain événement
     }
@@ -173,7 +173,7 @@ export function AiTrainingPanel({ projectId, canUse, selectedRunId, onSelectRun,
     setDatasetsLoading(true);
     try {
       const response = await aiApi.listDatasets(projectId);
-      setDatasets(response.datasets);
+      setDatasets(Array.isArray(response.datasets) ? response.datasets : []);
       setError(null);
     } catch (err) {
       setError(errorMessage(err));
@@ -213,9 +213,10 @@ export function AiTrainingPanel({ projectId, canUse, selectedRunId, onSelectRun,
     const ds = datasets.find((d) => d.id === form.datasetId);
     if (!ds) return;
     setForm((prev) => {
-      const numeric = ds.numeric_features;
-      const candidates = ds.columns.filter((c) => c.type === 'string' || c.unique <= 20).map((c) => c.name);
-      const prevColumn = ds.columns.find((c) => c.name === prev.target);
+      const columns = Array.isArray(ds.columns) ? ds.columns : [];
+      const numeric = Array.isArray(ds.numeric_features) ? ds.numeric_features : [];
+      const candidates = columns.filter((c) => c.type === 'string' || c.unique <= 20).map((c) => c.name);
+      const prevColumn = columns.find((c) => c.name === prev.target);
       const targetValid = Boolean(prevColumn && (prev.task === 'regression' ? prevColumn.type === 'number' : true));
       const target = targetValid
         ? prev.target
@@ -233,9 +234,10 @@ export function AiTrainingPanel({ projectId, canUse, selectedRunId, onSelectRun,
     setForm((prev) => {
       const ds = currentDataset;
       if (!ds) return { ...prev, task };
-      const numeric = ds.numeric_features;
-      const candidates = ds.columns.filter((c) => c.type === 'string' || c.unique <= 20).map((c) => c.name);
-      const column = ds.columns.find((c) => c.name === prev.target);
+      const columns = Array.isArray(ds.columns) ? ds.columns : [];
+      const numeric = Array.isArray(ds.numeric_features) ? ds.numeric_features : [];
+      const candidates = columns.filter((c) => c.type === 'string' || c.unique <= 20).map((c) => c.name);
+      const column = columns.find((c) => c.name === prev.target);
       const valid = task === 'regression' ? column?.type === 'number' : Boolean(column);
       const target = valid ? prev.target : task === 'regression' ? numeric[numeric.length - 1] ?? '' : candidates[candidates.length - 1] ?? ds.columns[ds.columns.length - 1]?.name ?? '';
       const kept = prev.features.filter((f) => numeric.includes(f) && f !== target);
@@ -499,8 +501,8 @@ export function AiTrainingPanel({ projectId, canUse, selectedRunId, onSelectRun,
                 </select>
                 {currentDataset && (
                   <p className="mt-1 text-[10.5px] text-muted">
-                    {currentDataset.row_count} lignes · {currentDataset.numeric_features.length} variable(s) numérique(s) · {currentDataset.issues.length > 0 ? `${currentDataset.issues.length} remarque(s) de qualité` : 'données valides'}
-                    {currentDataset.issues.some((issue) => issue.level === 'error') && <span className="text-danger"> · erreurs à corriger dans Données</span>}
+                    {currentDataset.row_count} lignes · {currentDataset.numeric_features.length} variable(s) numérique(s) · {(currentDataset.issues ?? []).length > 0 ? `${(currentDataset.issues ?? []).length} remarque(s) de qualité` : 'données valides'}
+                    {(currentDataset.issues ?? []).some((issue) => issue.level === 'error') && <span className="text-danger"> · erreurs à corriger dans Données</span>}
                   </p>
                 )}
               </div>
@@ -727,10 +729,10 @@ export function AiTrainingPanel({ projectId, canUse, selectedRunId, onSelectRun,
 
             {run.error && <Alert tone="danger" title="Entraînement en échec">{run.error}</Alert>}
             {run.status === 'interrupted' && <Alert tone="warning" title="Entraînement interrompu">Le service NOVA a redémarré pendant cet entraînement. Relancez-le avec « Réinitialiser ».</Alert>}
-            {run.warnings.length > 0 && (
+            {(run.warnings ?? []).length > 0 && (
               <Alert tone="warning" title="Remarques sur les données">
                 <ul className="list-disc space-y-0.5 pl-4 text-xs">
-                  {run.warnings.map((warning, index) => (
+                  {(run.warnings ?? []).map((warning, index) => (
                     <li key={index}>{warning}</li>
                   ))}
                 </ul>

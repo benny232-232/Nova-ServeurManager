@@ -1,6 +1,47 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { Alert, Button, Input, Modal, cn } from '../components/ui';
+
+/* ------------------------------------------------------------------ Garde de panneau (anti-crash)
+ * Un panneau qui lève une erreur à l'affichage montre un message dans sa zone
+ * au lieu de faire tomber tout NOVA AI Studio (écran blanc). */
+export class AiPanelBoundary extends Component<
+  { name: string; children: ReactNode },
+  { error: Error | null }
+> {
+  state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error(`[NOVA AI Studio] Panneau « ${this.props.name} » en échec :`, error, info.componentStack);
+  }
+
+  reset = () => this.setState({ error: null });
+
+  render() {
+    if (this.state.error) {
+      return (
+        <Alert
+          tone="danger"
+          title={`Panneau « ${this.props.name} » indisponible`}
+          action={
+            <Button size="sm" variant="secondary" icon={<RefreshCw size={13} />} onClick={this.reset}>
+              Réessayer
+            </Button>
+          }
+        >
+          Une erreur empêche l’affichage de ce panneau. Le reste de NOVA AI Studio reste utilisable. Détail :
+          {' '}
+          <span className="font-mono text-[11px]">{this.state.error.message || String(this.state.error)}</span>
+        </Alert>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 /* ------------------------------------------------------------------ Markdown simple (sans HTML injecté) */
 function renderInline(text: string, keyPrefix: string): ReactNode[] {

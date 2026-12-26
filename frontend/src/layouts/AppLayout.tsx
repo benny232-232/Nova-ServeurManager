@@ -25,6 +25,7 @@ import {
   RefreshCw,
   Settings,
   SquareTerminal,
+  Stethoscope,
   Sun,
   Trash2,
   User as UserIcon,
@@ -36,6 +37,7 @@ import {
 } from 'lucide-react';
 import { NeonLogo, NeonSignature } from '../components/NeonSignature';
 import CommandPalette, { type PaletteCommand } from '../components/CommandPalette';
+import { PageBoundary } from '../components/PageBoundary';
 import { StatusRing } from '../components/StatusRing';
 import { Badge, Button, EmptyState, cn } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
@@ -84,6 +86,7 @@ const NAV_GROUPS: NavGroup[] = [
       { to: '/services', labelKey: 'nav.services', icon: Cog },
       { to: '/monitoring', labelKey: 'nav.monitoring', icon: Activity },
       { to: '/network', labelKey: 'nav.network', icon: Network },
+      { to: '/diagnostic', labelKey: 'nav.diagnostic', icon: Stethoscope, permission: 'metrics.view' },
       { to: '/updates', labelKey: 'nav.updates', icon: RefreshCw },
     ],
   },
@@ -521,7 +524,9 @@ export function AppLayout() {
         </header>
 
         <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
-          <Outlet />
+          <PageBoundary key={location.pathname}>
+            <Outlet />
+          </PageBoundary>
         </main>
       </div>
 

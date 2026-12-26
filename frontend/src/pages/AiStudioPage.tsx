@@ -36,7 +36,7 @@ import { AiResourcesPanel } from '../ai/AiResourcesPanel';
 import { AiTerminal, type AiTerminalHandle } from '../ai/AiTerminal';
 import { AiTrainingPanel } from '../ai/AiTrainingPanel';
 import { extractPythonSymbols, monacoLanguageFor, setAiProjectSymbols } from '../ai/monaco';
-import { PromptModal } from '../ai/shared';
+import { AiPanelBoundary, PromptModal } from '../ai/shared';
 
 type MainTab = 'editor' | 'datasets' | 'training' | 'models' | 'history' | 'assistant' | 'resources';
 type RightTab = 'network' | 'training';
@@ -134,15 +134,16 @@ export default function AiStudioPage() {
     setProjectsLoading(true);
     try {
       const response = await aiApi.listProjects();
-      setProjects(response.projects);
-      setTemplates(response.templates);
-      const exists = (id: string | null | undefined): id is string => Boolean(id && response.projects.some((project) => project.id === id));
+      const projectList = Array.isArray(response.projects) ? response.projects : [];
+      setProjects(projectList);
+      setTemplates(Array.isArray(response.templates) ? response.templates : []);
+      const exists = (id: string | null | undefined): id is string => Boolean(id && projectList.some((project) => project.id === id));
       const current = currentProjectIdRef.current;
       const nextId = exists(preferId)
         ? preferId
         : exists(current)
           ? current
-          : response.projects.find((project) => project.default)?.id ?? response.projects.find((project) => !project.archived)?.id ?? response.projects[0]?.id ?? null;
+          : projectList.find((project) => project.default)?.id ?? projectList.find((project) => !project.archived)?.id ?? projectList[0]?.id ?? null;
       currentProjectIdRef.current = nextId;
       setCurrentProjectId(nextId);
       setProjectsError(null);
@@ -168,7 +169,7 @@ export default function AiStudioPage() {
     try {
       const response = await aiApi.tree(pid);
       if (currentProjectIdRef.current !== pid) return;
-      setTree(response.tree);
+      setTree(Array.isArray(response.tree) ? response.tree : []);
       setTreeError(null);
     } catch (err) {
       if (currentProjectIdRef.current !== pid) return;
@@ -904,34 +905,52 @@ export default function AiStudioPage() {
                 </div>
               </div>
 
-              {mainTab === 'datasets' && <AiDatasetsPanel projectId={currentProjectId} canUse={canUse} />}
-
-              {mainTab === 'training' && (
-                <AiTrainingPanel
-                  projectId={currentProjectId}
-                  canUse={canUse}
-                  selectedRunId={selectedRunId}
-                  onSelectRun={handleSelectRun}
-                  onOpenNetwork={handleOpenNetwork}
-                />
+              {mainTab === 'datasets' && (
+                <AiPanelBoundary name="Données">
+                  <AiDatasetsPanel projectId={currentProjectId} canUse={canUse} />
+                </AiPanelBoundary>
               )}
 
-              {mainTab === 'models' && <AiModelsPanel projectId={currentProjectId} canUse={canUse} onOpenNetwork={handleNetworkFromModels} />}
+              {mainTab === 'training' && (
+                <AiPanelBoundary name="Entraînement">
+                  <AiTrainingPanel
+                    projectId={currentProjectId}
+                    canUse={canUse}
+                    selectedRunId={selectedRunId}
+                    onSelectRun={handleSelectRun}
+                    onOpenNetwork={handleOpenNetwork}
+                  />
+                </AiPanelBoundary>
+              )}
+
+              {mainTab === 'models' && (
+                <AiPanelBoundary name="Modèles">
+                  <AiModelsPanel projectId={currentProjectId} canUse={canUse} onOpenNetwork={handleNetworkFromModels} />
+                </AiPanelBoundary>
+              )}
 
               {mainTab === 'history' && (
-                <AiHistoryPanel projectId={currentProjectId} canUse={canUse} onOpenFile={handleOpenFromHistory} onRestored={handleRestored} />
+                <AiPanelBoundary name="Historique">
+                  <AiHistoryPanel projectId={currentProjectId} canUse={canUse} onOpenFile={handleOpenFromHistory} onRestored={handleRestored} />
+                </AiPanelBoundary>
               )}
 
               {mainTab === 'assistant' && (
-                <AiAssistantPanel
-                  projectId={currentProjectId}
-                  filePath={activeTab?.path ?? null}
-                  code={activeTab?.content ?? ''}
-                  onInsertCode={canUse && activeTab && !activeTab.readOnly ? handleInsertSnippet : undefined}
-                />
+                <AiPanelBoundary name="Assistant">
+                  <AiAssistantPanel
+                    projectId={currentProjectId}
+                    filePath={activeTab?.path ?? null}
+                    code={activeTab?.content ?? ''}
+                    onInsertCode={canUse && activeTab && !activeTab.readOnly ? handleInsertSnippet : undefined}
+                  />
+                </AiPanelBoundary>
               )}
 
-              {mainTab === 'resources' && <AiResourcesPanel />}
+              {mainTab === 'resources' && (
+                <AiPanelBoundary name="Ressources">
+                  <AiResourcesPanel />
+                </AiPanelBoundary>
+              )}
             </>
           )}
 
