@@ -197,7 +197,7 @@ impl Default for Settings {
             alert_cooldown_seconds: 1800,
             ai_enabled: true,
             ai_dir: None,
-            ai_seed_default_project: true,
+            ai_seed_default_project: false,
             ai_max_concurrent_jobs: 2,
             ai_max_memory_mb: 3072,
             ai_job_cpu_seconds: 1800,

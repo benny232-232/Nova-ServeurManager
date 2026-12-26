@@ -39,6 +39,7 @@ os.environ.update(
         "NOVA_THRESHOLD_DISK_PERCENT": "90",
         "NOVA_ALERT_COOLDOWN_SECONDS": "1800",
         "NOVA_ENVIRONMENT": "test",
+        "NOVA_AI_SEED_DEFAULT_PROJECT": "true",
         "NOVA_AI_MAX_CONCURRENT_JOBS": "2",
         "NOVA_AI_MAX_MEMORY_MB": "1024",
         "NOVA_AI_MAX_FILE_KB": "512",

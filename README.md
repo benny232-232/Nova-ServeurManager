@@ -299,6 +299,8 @@ Dans le backend Rust, le moteur de neurones est écrit en Rust natif. `python3` 
 
 Côté serveur, le module reste piloté par `NOVA_AI_ENABLED` (activé par défaut dans `.env.example`). Le mode Alpha est une préférence d'affichage propre à chaque utilisateur.
 
+Aucun projet n'est créé automatiquement : le studio démarre sans projet et vous créez le vôtre. Pour retrouver l'ancien comportement, mettez `NOVA_AI_SEED_DEFAULT_PROJECT=true`.
+
 ---
 
 ## Développement local

@@ -150,7 +150,7 @@ L'onglet **Ressources** affiche en temps réel (interrogation toutes les 2,5 s) 
 | --- | --- | --- |
 | `NOVA_AI_ENABLED` | `true` | Active / désactive le module. |
 | `NOVA_AI_DIR` | `$NOVA_DATA_DIR/ai` | Dossier de stockage des projets IA. |
-| `NOVA_AI_SEED_DEFAULT_PROJECT` | `true` | Crée le projet « NOVA » au premier démarrage. |
+| `NOVA_AI_SEED_DEFAULT_PROJECT` | `false` | Désactivé : aucun projet n'est créé automatiquement. Mettre `true` pour créer le projet « NOVA » au premier démarrage. |
 | `NOVA_AI_MAX_CONCURRENT_JOBS` | `2` | Scripts + entraînements simultanés (au-delà, lancements refusés). |
 | `NOVA_AI_MAX_MEMORY_MB` | `3072` | Mémoire maximale par processus IA (`RLIMIT_AS`). |
 | `NOVA_AI_JOB_CPU_SECONDS` | `1800` | Temps CPU maximal par script (`RLIMIT_CPU`). |

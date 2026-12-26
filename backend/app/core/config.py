@@ -101,7 +101,7 @@ class Settings(BaseSettings):
     # --- NOVA AI Studio ---
     ai_enabled: bool = True
     ai_dir: Path | None = None
-    ai_seed_default_project: bool = True
+    ai_seed_default_project: bool = False
     ai_max_concurrent_jobs: int = 2
     ai_max_memory_mb: int = 3072
     ai_job_cpu_seconds: int = 1800
