@@ -32,6 +32,7 @@ Services systemd, terminal réel, console Minecraft, bot Discord, tunnel Playit,
 - [Application Linux](#application-linux)
 - [Musique](#musique)
 - [NOVA AI Studio (en cours de fabrication)](#nova-ai-studio-en-cours-de-fabrication)
+- [Aide IA](#aide-ia)
 - [Développement local](#développement-local)
 - [Tests](#tests)
 - [Sécurité](#sécurité)
@@ -300,6 +301,26 @@ Dans le backend Rust, le moteur de neurones est écrit en Rust natif. `python3` 
 Côté serveur, le module reste piloté par `NOVA_AI_ENABLED` (activé par défaut dans `.env.example`). Le mode Alpha est une préférence d'affichage propre à chaque utilisateur.
 
 Aucun projet n'est créé automatiquement : le studio démarre sans projet et vous créez le vôtre. Pour retrouver l'ancien comportement, mettez `NOVA_AI_SEED_DEFAULT_PROJECT=true`.
+
+---
+
+## Aide IA
+
+NOVA propose un bouton **Aide** (en bas à gauche). L'IA ne vit pas dans NOVA et n'ajoute aucun modèle à l'application : elle tourne dans un service séparé, **https://github.com/benny232-232/nova-help-ai**.
+
+- **Essaim d'agents** : un routeur choisit l'agent utile (`services`, `network`, `ai`, `files`, `diagnostic`, `general`), puis chaque agent cherche dans le guide `knowledge/`.
+- **Sans modèle local** : le service peut rédiger avec GitHub Models (`GITHUB_TOKEN` côté service). Sans jeton, il renvoie les passages du guide.
+- **Côté NOVA** : l'interface appelle `POST /api/help/ask` ; le backend (Python et Rust) relaie vers `POST /v1/chat` du service. Permission requise : `system.view`.
+
+Configuration sur le serveur, dans `/etc/nova/nova.env` :
+
+```bash
+NOVA_HELP_AI_URL=http://127.0.0.1:8090
+NOVA_HELP_AI_KEY=une-cle-longue-et-aleatoire   # même valeur que NOVA_HELP_API_KEY du service
+# NOVA_HELP_AI_TIMEOUT_SECONDS=30
+```
+
+Sans `NOVA_HELP_AI_URL`, la route répond `503` et le bouton affiche « Aide indisponible ».
 
 ---
 

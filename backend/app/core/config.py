@@ -115,6 +115,11 @@ class Settings(BaseSettings):
     ai_project_import_max_mb: int = 200
     ai_training_history_limit: int = 30
 
+    # --- Aide IA (service nova-help-ai, hors de NOVA) ---
+    help_ai_url: str = ""  # vide = aide désactivée (503)
+    help_ai_key: str = ""  # en-tête X-Api-Key du service
+    help_ai_timeout_seconds: float = 30.0
+
     # --- Musique ---
     music_enabled: bool = True
     music_root: Path = Path("/home/nova-admin/Musique")

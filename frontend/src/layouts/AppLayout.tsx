@@ -38,6 +38,7 @@ import {
 import { NeonLogo, NeonSignature } from '../components/NeonSignature';
 import CommandPalette, { type PaletteCommand } from '../components/CommandPalette';
 import { PageBoundary } from '../components/PageBoundary';
+import HelpWidget from '../components/HelpWidget';
 import { StatusRing } from '../components/StatusRing';
 import { Badge, Button, EmptyState, cn } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
@@ -532,6 +533,7 @@ export function AppLayout() {
 
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={paletteCommands} />
       <NotificationDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+      <HelpWidget />
       <ToastStack toasts={toasts} onDismiss={dismissToast} />
     </div>
   );

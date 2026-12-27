@@ -402,6 +402,15 @@ const fr: Dict = {
   'music.online.play_now': 'Lire maintenant',
   'music.online.add_queue': 'Ajouter à la file',
   'music.online.error': 'Recherche en ligne impossible',
+  'help.open': 'Aide',
+  'help.title': 'Aide NOVA',
+  'help.placeholder': 'Posez une question sur NOVA…',
+  'help.send': 'Envoyer',
+  'help.loading': 'Recherche de la réponse…',
+  'help.hint': 'Exemple : « Comment redémarrer un service ? » ou « Où voir la note de santé ? ».',
+  'help.agent': 'Agent : {agent}',
+  'help.sources': 'Sources',
+  'help.error': 'Aide indisponible pour le moment.',
 };
 
 const en: Dict = {
@@ -804,6 +813,15 @@ const en: Dict = {
   'music.online.play_now': 'Play now',
   'music.online.add_queue': 'Add to queue',
   'music.online.error': 'Online search failed',
+  'help.open': 'Help',
+  'help.title': 'NOVA help',
+  'help.placeholder': 'Ask a question about NOVA…',
+  'help.send': 'Send',
+  'help.loading': 'Looking for the answer…',
+  'help.hint': 'For example: “How do I restart a service?” or “Where is the health score?”.',
+  'help.agent': 'Agent: {agent}',
+  'help.sources': 'Sources',
+  'help.error': 'Help is not available right now.',
 };
 
 const dictionaries: Record<Language, Dict> = { fr, en };
