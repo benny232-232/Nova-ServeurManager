@@ -924,7 +924,14 @@ mod tests {
 
     fn temp_db() -> (Db, std::path::PathBuf) {
         let path = std::env::temp_dir().join(format!("nova-ai-test-{}.sqlite", uuid::Uuid::new_v4()));
-        (Db::new(path.clone()), path)
+        let db = Db::new(path.clone());
+        // Les clés étrangères sont actives : la table `users` doit exister,
+        // comme dans le schéma de production (db.rs).
+        db.connect()
+            .expect("db")
+            .execute_batch("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY);")
+            .expect("table users");
+        (db, path)
     }
 
     fn create(db: &Db, user_id: i64, title: &str) -> String {
@@ -1028,7 +1035,14 @@ mod tests_local_extra {
 
     fn temp_db() -> (Db, std::path::PathBuf) {
         let path = std::env::temp_dir().join(format!("nova-ai-extra-{}.sqlite", uuid::Uuid::new_v4()));
-        (Db::new(path.clone()), path)
+        let db = Db::new(path.clone());
+        // Les clés étrangères sont actives : la table `users` doit exister,
+        // comme dans le schéma de production (db.rs).
+        db.connect()
+            .expect("db")
+            .execute_batch("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY);")
+            .expect("table users");
+        (db, path)
     }
 
     fn assistant(db: &Db, user_id: i64, name: &str) -> Assistant {

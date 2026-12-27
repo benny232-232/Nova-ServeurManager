@@ -139,6 +139,20 @@ fn segment_level(seg: &str) -> (Level, String) {
     let cmd = basename(tokens[0]).to_lowercase();
     let args: Vec<String> = tokens[1..].iter().map(|t| t.to_string()).collect();
 
+    // rm destructif sur une racine critique : toujours bloqué
+    if cmd == "rm" {
+        let flags: String = args.iter().filter(|a| a.starts_with('-')).cloned().collect();
+        let recursive = flags.contains('r') || flags.contains('R') || args.iter().any(|a| a == "--recursive");
+        let force = flags.contains('f') || args.iter().any(|a| a == "--force");
+        let critical = args.iter().any(|a| {
+            let trimmed = a.trim_end_matches('/');
+            trimmed.is_empty() || trimmed == "*" || trimmed == "/*"
+        });
+        if critical && (recursive || force) {
+            return (Level::Blocked, "suppression d'une racine interdite".to_string());
+        }
+    }
+
     if BLOCKED_COMMANDS.contains(&cmd.as_str()) {
         return (Level::Blocked, format!("commande interdite: {}", cmd));
     }
