@@ -929,7 +929,9 @@ mod tests {
         // comme dans le schéma de production (db.rs).
         db.connect()
             .expect("db")
-            .execute_batch("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY);")
+            .execute_batch(
+                "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY);\nINSERT OR IGNORE INTO users (id) VALUES (1), (2), (3);",
+            )
             .expect("table users");
         (db, path)
     }
@@ -1040,7 +1042,9 @@ mod tests_local_extra {
         // comme dans le schéma de production (db.rs).
         db.connect()
             .expect("db")
-            .execute_batch("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY);")
+            .execute_batch(
+                "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY);\nINSERT OR IGNORE INTO users (id) VALUES (1), (2), (3);",
+            )
             .expect("table users");
         (db, path)
     }
