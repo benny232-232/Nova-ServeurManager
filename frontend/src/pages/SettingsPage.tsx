@@ -60,6 +60,7 @@ import {
   type Preferences,
   type TerminalPreferences,
 } from '../hooks/usePreferences';
+import { LANGUAGES } from '../services/i18n';
 import { aiLocalApi, api } from '../services/api';
 import { errorMessage, formatDate } from '../services/format';
 import type { TaskMeta, User } from '../services/types';
@@ -399,8 +400,8 @@ function AppearanceSection() {
         </p>
       )}
 
-      <Card title="Typographie et langue" icon={<Type size={16} />}>
-        <div className="grid gap-6 lg:grid-cols-2">
+      <Card title="Typographie" icon={<Type size={16} />}>
+        <div className="grid gap-6">
           <div>
             <div className="flex items-center justify-between gap-2">
               <label className="label !mb-0" htmlFor="ui-font-size">
@@ -426,28 +427,62 @@ function AppearanceSection() {
               Modifie la taille de tous les textes de l’interface (police Inter). Appliqué immédiatement.
             </p>
           </div>
-          <div>
-            <label className="label" htmlFor="ui-language">
-              <span className="inline-flex items-center gap-1.5">
-                <Languages size={13} /> Langue de l’interface
-              </span>
-            </label>
-            <select
-              id="ui-language"
-              className="input"
-              value={prefs.language}
-              onChange={(event) => updatePreferences({ language: event.target.value === 'en' ? 'en' : 'fr' })}
-            >
-              <option value="fr">Français</option>
-              <option value="en">English</option>
-            </select>
-            <p className="mt-2 text-xs text-muted">
-              La navigation et les libellés communs sont traduits. Les messages détaillés renvoyés par le serveur
-              restent en français.
-            </p>
-          </div>
         </div>
       </Card>
+
+      <Alert tone="info" title="Langue de l’interface">
+        Le choix de la langue se fait maintenant dans l’onglet{' '}
+        <Link to="/settings?tab=language" className="font-medium text-primary underline-offset-2 hover:underline">
+          Langue
+        </Link>
+        .
+      </Alert>
+    </div>
+  );
+}
+
+/* ================================================================== Langue */
+function LanguageSection() {
+  const t = useT();
+  const { prefs, updatePreferences } = usePreferences();
+  const current = LANGUAGES.find((item) => item.code === prefs.language) ?? LANGUAGES[0];
+
+  return (
+    <div className="space-y-5">
+      <Card title={t('language.title')} subtitle={t('language.desc')} icon={<Languages size={16} />}>
+        <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+          {LANGUAGES.map((option) => {
+            const selected = prefs.language === option.code;
+            return (
+              <button
+                key={option.code}
+                type="button"
+                onClick={() => updatePreferences({ language: option.code })}
+                aria-pressed={selected}
+                className={cn(
+                  'flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3 text-left transition',
+                  selected
+                    ? 'border-primary bg-primary/10'
+                    : 'border-border bg-surface/60 hover:border-primary/40',
+                )}
+              >
+                <span>
+                  <span className="block text-sm font-medium text-text">{option.label}</span>
+                  <span className="block text-[11px] text-muted">{option.french}</span>
+                </span>
+                <Badge tone={selected ? 'primary' : 'muted'}>
+                  {option.complete ? t('language.full') : t('language.partial')}
+                </Badge>
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-4 text-xs text-muted">{t('language.partial_note')}</p>
+      </Card>
+
+      <Alert tone="info" title={t('language.current')}>
+        {current.label} ({current.french})
+      </Alert>
     </div>
   );
 }
@@ -2255,22 +2290,24 @@ export default function SettingsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab');
   const [tab, setTab] = useState(requestedTab || 'appearance');
+  const t = useT();
 
   const tabs: TabItem[] = [
-    { id: 'appearance', label: 'Apparence', icon: <Palette size={15} /> },
-    { id: 'interface', label: 'Interface', icon: <SlidersHorizontal size={15} /> },
-    { id: 'terminal', label: 'Terminal', icon: <SquareTerminal size={15} /> },
-    { id: 'server', label: 'Serveur', icon: <Server size={15} /> },
-    { id: 'security', label: 'Sécurité', icon: <ShieldCheck size={15} /> },
+    { id: 'appearance', label: t('settings.tab.appearance'), icon: <Palette size={15} /> },
+    { id: 'language', label: t('settings.tab.language'), icon: <Languages size={15} /> },
+    { id: 'interface', label: t('settings.tab.interface'), icon: <SlidersHorizontal size={15} /> },
+    { id: 'terminal', label: t('settings.tab.terminal'), icon: <SquareTerminal size={15} /> },
+    { id: 'server', label: t('settings.tab.server'), icon: <Server size={15} /> },
+    { id: 'security', label: t('settings.tab.security'), icon: <ShieldCheck size={15} /> },
   ];
   if (hasPerm('users.manage')) {
-    tabs.push({ id: 'users', label: 'Utilisateurs', icon: <Users size={15} /> });
+    tabs.push({ id: 'users', label: t('settings.tab.users'), icon: <Users size={15} /> });
   }
   if (hasPerm('audit.view')) {
-    tabs.push({ id: 'audit', label: 'Audit', icon: <ScrollText size={15} /> });
+    tabs.push({ id: 'audit', label: t('settings.tab.audit'), icon: <ScrollText size={15} /> });
   }
-  tabs.push({ id: 'backups', label: 'Sauvegardes', icon: <Archive size={15} /> });
-  tabs.push({ id: 'update', label: 'Mise à jour', icon: <RefreshCw size={15} /> });
+  tabs.push({ id: 'backups', label: t('settings.tab.backups'), icon: <Archive size={15} /> });
+  tabs.push({ id: 'update', label: t('settings.tab.update'), icon: <RefreshCw size={15} /> });
 
   const activeTab = tabs.some((item) => item.id === tab) ? tab : 'appearance';
 
@@ -2305,6 +2342,7 @@ export default function SettingsPage() {
 
       <div className="animate-fade-in">
         {activeTab === 'appearance' && <AppearanceSection />}
+        {activeTab === 'language' && <LanguageSection />}
         {activeTab === 'interface' && (
           <div className="space-y-5">
             <AlphaSection />

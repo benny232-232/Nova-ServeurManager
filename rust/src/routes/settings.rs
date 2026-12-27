@@ -99,7 +99,7 @@ fn validate_preferences(prefs: &Value) -> ApiResult<Map<String, Value>> {
         let Some(lang) = language.as_str() else {
             return Err(ApiError::bad_request("Langue invalide."));
         };
-        if !["fr", "en"].contains(&lang) {
+        if !["fr", "en", "es", "de", "it", "pt", "nl", "pl", "tr", "ru", "uk", "ja", "zh"].contains(&lang) {
             return Err(ApiError::bad_request("Langue invalide."));
         }
         clean.insert("language".into(), json!(lang));

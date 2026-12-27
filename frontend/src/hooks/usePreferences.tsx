@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { api } from '../services/api';
+import { isLanguage, type Language } from '../services/i18n';
 import { useAuth } from './useAuth';
 
 export interface TerminalPreferences {
@@ -90,7 +91,7 @@ export function getDefaultCustomColors(): Record<string, string> {
 export interface Preferences {
   theme: ThemeId;
   custom_colors: Record<string, string>;
-  language: 'fr' | 'en';
+  language: Language;
   effects: EffectsLevel;
   font_size: number;
   notifications: boolean;
@@ -173,6 +174,7 @@ export function mergePreferences(base: Preferences, patch: Partial<Preferences> 
     ...incoming,
     terminal: { ...base.terminal, ...(incoming.terminal || {}) },
     custom_colors: { ...base.custom_colors, ...(incoming.custom_colors || {}) },
+    language: isLanguage(incoming.language) ? incoming.language : base.language,
     autonomy: incoming.autonomy === 1 ? 1 : 0,
     alpha: incoming.alpha === 1 ? 1 : 0,
   };

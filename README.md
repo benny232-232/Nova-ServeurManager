@@ -65,7 +65,7 @@ Services systemd, terminal réel, console Minecraft, bot Discord, tunnel Playit,
 | **Sauvegardes** | Monde Minecraft, configuration, mods, configuration NOVA, bot Discord, fichiers choisis. Restauration avec confirmation forte. |
 | **Alimentation** | Extinction et redémarrage différés ou immédiats. Confirmation forte : texte exact + mot de passe + délai. |
 | **Notifications** | Centre persistant (SQLite), flux temps réel, navigateur et Windows. |
-| **Paramètres** | Thèmes Dark, Light, Midnight, `neon` (par défaut), personnalisé ; langue FR / EN ; **mode Alpha** (fonctions en fabrication) ; utilisateurs, sessions, audit ; onglet **Mise à jour** pour mettre à jour NOVA depuis le dépôt git. |
+| **Paramètres** | Thèmes Dark, Light, Midnight, `neon` (par défaut), personnalisé ; onglet **Langue** (13 langues : FR, EN, ES, DE, IT, PT, NL, PL, TR, RU, UK, JA, ZH ; FR et EN complets, les autres avec repli sur l’anglais) ; **mode Alpha** (fonctions en fabrication) ; utilisateurs, sessions, audit ; onglet **Mise à jour** pour mettre à jour NOVA depuis le dépôt git. |
 
 ### NEON (version 1.1.0)
 

@@ -27,6 +27,7 @@ PREFERENCE_KEYS = {
     "auto_refresh_seconds", "terminal", "dashboard_compact", "effects",
 }
 THEMES = ("dark", "light", "midnight", "custom", "neon", "neon-light")
+LANGUAGES = ("fr", "en", "es", "de", "it", "pt", "nl", "pl", "tr", "ru", "uk", "ja", "zh")
 EFFECTS = ("full", "reduced", "none")
 
 
@@ -58,7 +59,7 @@ def _validate_preferences(prefs: Any) -> dict[str, Any]:
                 raise HTTPException(status_code=400, detail=f"Couleur invalide pour {key} (format #RRGGBB).")
         clean["custom_colors"] = colors
     if "language" in prefs:
-        if prefs["language"] not in ("fr", "en"):
+        if prefs["language"] not in LANGUAGES:
             raise HTTPException(status_code=400, detail="Langue invalide.")
         clean["language"] = prefs["language"]
     if "font_size" in prefs:
