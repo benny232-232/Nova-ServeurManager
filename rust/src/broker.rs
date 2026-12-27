@@ -56,6 +56,7 @@ impl Secret {
     }
 
     /// Accès en lecture, réservé au module (sérialisation de la requête).
+    #[allow(dead_code)]
     pub(crate) fn expose(&self) -> &str {
         &self.0
     }
@@ -229,6 +230,7 @@ impl BrokerClient {
         Ok(client)
     }
 
+    #[allow(dead_code)]
     pub fn socket(&self) -> &Path {
         &self.socket
     }
@@ -332,6 +334,7 @@ impl BrokerClient {
     ///
     /// Le mot de passe n'est jamais journalisé : `Secret` masque `Debug` et
     /// remplit son tampon de zéros à la destruction.
+    #[allow(dead_code)]
     pub fn auth_login(&self, username: &str, password: Secret) -> Result<Value, BrokerError> {
         let params = serde_json::json!({
             "username": username,

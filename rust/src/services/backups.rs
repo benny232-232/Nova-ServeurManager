@@ -747,6 +747,7 @@ pub fn snapshot_paths_sync(settings: &Settings, paths: &[String], label: &str) -
     Some(archive.to_string_lossy().to_string())
 }
 
+#[allow(dead_code)]
 pub fn list_snapshots(settings: &Settings, limit: usize) -> Vec<Value> {
     let Ok(auto) = auto_dir(settings) else { return Vec::new() };
     list_tar_gz(&auto)
@@ -764,6 +765,7 @@ pub fn list_snapshots(settings: &Settings, limit: usize) -> Vec<Value> {
         .collect()
 }
 
+#[allow(dead_code)]
 pub fn snapshot_callback(settings: &Settings, label: &str) -> impl Fn(&str) + Clone {
     let settings = settings.clone();
     let label = label.to_string();

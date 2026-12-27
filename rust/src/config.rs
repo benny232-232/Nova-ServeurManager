@@ -45,6 +45,7 @@ pub struct Settings {
     pub config_dir: PathBuf,
     pub frontend_dist: Option<PathBuf>,
     // --- Sécurité ---
+    #[allow(dead_code)]
     pub secret_key: String,
     pub cookie_secure: bool,
     pub session_ttl_hours: i64,
@@ -373,6 +374,7 @@ impl Settings {
             .collect()
     }
 
+    #[allow(dead_code)]
     pub fn db_url(&self) -> String {
         match &self.database_url {
             Some(url) => url.clone(),
@@ -397,10 +399,12 @@ impl Settings {
         self.data_dir.join("backups")
     }
 
+    #[allow(dead_code)]
     pub fn users_dir(&self) -> PathBuf {
         self.data_dir.join("users")
     }
 
+    #[allow(dead_code)]
     pub fn data_roots_dir(&self) -> PathBuf {
         self.data_dir.join("root")
     }

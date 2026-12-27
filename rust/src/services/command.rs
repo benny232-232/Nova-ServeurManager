@@ -7,10 +7,12 @@ use tokio::io::AsyncWriteExt;
 
 #[derive(Debug, Clone)]
 pub struct CommandResult {
+    #[allow(dead_code)]
     pub args: Vec<String>,
     pub returncode: i32,
     pub stdout: String,
     pub stderr: String,
+    #[allow(dead_code)]
     pub duration: f64,
     pub timed_out: bool,
 }
@@ -46,6 +48,7 @@ pub fn helper_command(settings: &Settings, name: &str, args: &[&str]) -> Vec<Str
     cmd
 }
 
+#[allow(dead_code)]
 pub fn privileged_command(settings: &Settings, args: &[&str]) -> Vec<String> {
     let mut cmd = sudo_prefix(settings);
     cmd.extend(args.iter().map(|a| a.to_string()));

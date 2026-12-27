@@ -92,6 +92,7 @@ impl TaskManager {
         inner.tasks.values().any(|task| task.status == "running")
     }
 
+    #[allow(dead_code)]
     pub fn running_task(&self) -> Option<Value> {
         let inner = self.inner.lock().unwrap();
         inner.tasks.values().find(|task| task.status == "running").map(|task| task.meta())
@@ -101,6 +102,7 @@ impl TaskManager {
         self.inner.lock().unwrap().tasks.get(task_id).cloned()
     }
 
+    #[allow(dead_code)]
     pub fn get_meta(&self, task_id: &str) -> Option<Value> {
         self.get(task_id).map(|task| task.meta())
     }

@@ -21,6 +21,7 @@ impl Db {
     }
 }
 
+#[allow(dead_code)]
 pub fn now_utc() -> DateTime<Utc> {
     Utc::now()
 }
@@ -43,10 +44,12 @@ pub fn now_iso() -> String {
     iso(Utc::now())
 }
 
+#[allow(dead_code)]
 pub fn db_cutoff(minutes: i64) -> String {
     to_db(Utc::now() - chrono::Duration::minutes(minutes))
 }
 
+#[allow(dead_code)]
 pub fn db_seconds_ago(seconds: i64) -> String {
     to_db(Utc::now() - chrono::Duration::seconds(seconds))
 }
@@ -184,6 +187,7 @@ pub fn init_db(db: &Db) -> rusqlite::Result<()> {
 }
 
 /// Recherche un utilisateur par nom et renvoie ses infos publiques (helper commun).
+#[allow(dead_code)]
 pub fn json_to_db_text(detail: Option<&serde_json::Value>) -> Option<String> {
     match detail {
         None | Some(serde_json::Value::Null) => None,

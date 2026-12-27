@@ -1045,6 +1045,7 @@ struct NewAssistantPayload {
     top_p: Option<f32>,
     #[serde(default)]
     context: Option<u32>,
+    #[allow(dead_code)]
     #[serde(default)]
     knowledge_ids: Vec<String>,
 }
@@ -1123,6 +1124,7 @@ struct PatchAssistantPayload {
     top_p: Option<f32>,
     #[serde(default)]
     context: Option<u32>,
+    #[allow(dead_code)]
     #[serde(default)]
     knowledge_ids: Option<Vec<String>>,
 }
@@ -1610,6 +1612,7 @@ async fn clear_privacy(State(state): State<SharedState>, auth: Auth) -> ApiResul
 }
 
 /// Petit utilitaire conservé pour les tests d'intégration futurs.
+#[allow(dead_code)]
 pub fn router_paths() -> Vec<(&'static str, &'static str)> {
     vec![
         ("GET", "/api/ai/local/status"),

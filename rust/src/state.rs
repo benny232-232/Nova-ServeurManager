@@ -28,6 +28,7 @@ impl Hub {
     pub fn subscribe(&self) -> broadcast::Receiver<Value> {
         self.tx.subscribe()
     }
+    #[allow(dead_code)]
     pub fn client_count(&self) -> usize {
         self.tx.receiver_count()
     }

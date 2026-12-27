@@ -279,7 +279,9 @@ pub struct AiJob {
     pub kind: String,
     pub command: String,
     pub username: Option<String>,
+    #[allow(dead_code)]
     pub user_id: Option<i64>,
+    #[allow(dead_code)]
     pub argv: Vec<String>,
     pub steps: Vec<Vec<String>>,
     state: Mutex<JobState>,
@@ -340,6 +342,7 @@ impl AiJob {
         self.lock().output.clone()
     }
 
+    #[allow(dead_code)]
     pub fn error(&self) -> Option<String> {
         self.lock().error.clone()
     }
@@ -1124,6 +1127,7 @@ impl AiRunner {
         Ok(())
     }
 
+    #[allow(dead_code)]
     pub async fn stop_all(&self, project_id: Option<&str>) {
         let jobs: Vec<Arc<AiJob>> = self.jobs.lock().unwrap_or_else(|e| e.into_inner()).values().cloned().collect();
         for job in jobs {

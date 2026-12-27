@@ -55,6 +55,7 @@ impl ApiError {
         self.headers.push((name.to_string(), value.into()));
         self
     }
+    #[allow(dead_code)]
     pub fn with_status(mut self, status: u16) -> Self {
         self.status = StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_REQUEST);
         self
@@ -117,6 +118,7 @@ where
 }
 
 /// Réponse JSON avec cookies/entêtes supplémentaires.
+#[allow(dead_code)]
 pub fn json_with_headers(status: StatusCode, body: Value, headers: &[(header::HeaderName, HeaderValue)]) -> Response {
     let mut response = (status, Json(body)).into_response();
     for (name, value) in headers {

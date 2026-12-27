@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 // Miroir de backend/app/ai/policy.py. Non compile (pas de cargo sur ce poste).
 // Memes niveaux, memes regles, memes signatures.
 

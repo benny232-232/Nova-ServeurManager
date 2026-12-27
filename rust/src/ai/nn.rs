@@ -148,6 +148,7 @@ pub fn copy_params(params: &Params) -> Params {
         .collect()
 }
 
+#[allow(dead_code)]
 pub fn count_parameters(params: &Params) -> i64 {
     params
         .iter()

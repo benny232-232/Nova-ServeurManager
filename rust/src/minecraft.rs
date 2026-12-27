@@ -615,6 +615,7 @@ pub async fn get_status(state: &SharedState) -> Value {
     })
 }
 
+#[allow(dead_code)]
 pub fn missing_key_paths(settings: &Settings) -> Vec<String> {
     let names = ["mods", "config", "world", "logs", "defaultconfigs", "server.properties", "eula.txt", "user_jvm_args.txt"];
     names.iter().filter(|n| !settings.minecraft_dir.join(n).exists()).map(|n| n.to_string()).collect()

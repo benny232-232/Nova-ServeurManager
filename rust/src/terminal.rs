@@ -60,6 +60,7 @@ async fn send_value(socket: &mut WebSocket, value: Value) -> Result<(), axum::Er
 pub struct TerminalSession {
     pub id: String,
     pub user_id: i64,
+    #[allow(dead_code)]
     pub username: String,
     pub shell: String,
     pub cwd: String,
@@ -110,6 +111,7 @@ impl TerminalSession {
         self.last_activity.lock().map(|g| g.elapsed()).unwrap_or_default()
     }
 
+    #[allow(dead_code)]
     fn client_count(&self) -> usize {
         self.clients.lock().map(|g| g.len()).unwrap_or(0)
     }

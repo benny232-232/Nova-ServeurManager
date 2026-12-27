@@ -144,6 +144,7 @@ fn is_writable(path: &Path) -> bool {
     unsafe { libc::access(cpath.as_ptr(), libc::W_OK) == 0 }
 }
 
+#[allow(dead_code)]
 fn is_executable(path: &Path) -> bool {
     let Ok(cpath) = CString::new(path.as_os_str().as_bytes()) else {
         return false;
@@ -265,6 +266,7 @@ impl FileManager {
         Self { settings, explicit_roots: None }
     }
 
+    #[allow(dead_code)]
     pub fn with_roots(settings: Arc<Settings>, roots: Vec<PathBuf>) -> Self {
         let real = roots.iter().map(|r| realpath(r)).collect();
         Self { settings, explicit_roots: Some(real) }
@@ -889,6 +891,7 @@ impl FileManager {
         self.entry(&target, None)
     }
 
+    #[allow(dead_code)]
     pub fn save_upload(
         &self,
         directory: &str,

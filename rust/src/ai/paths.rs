@@ -281,12 +281,14 @@ pub fn check_writable_rel(normalized: &str) -> Result<(), AIError> {
     check_not_secret(parts[parts.len() - 1])
 }
 
+#[allow(dead_code)]
 pub fn rel_from_root(root: &Path, target: &Path) -> String {
     let base = fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
     let full = fs::canonicalize(target).unwrap_or_else(|_| target.to_path_buf());
     full.strip_prefix(&base).unwrap_or(&full).to_string_lossy().replace('\\', "/")
 }
 
+#[allow(dead_code)]
 pub fn human_size(num: f64) -> String {
     let mut value = num;
     let units = ["o", "Kio", "Mio", "Gio", "Tio"];

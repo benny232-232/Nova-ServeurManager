@@ -190,6 +190,7 @@ fn block_to_unit(block: &HashMap<String, String>, fallback: Option<&HashMap<Stri
     })
 }
 
+#[allow(dead_code)]
 fn fallback_unit(unit: &str, active: &str, sub: &str, load: &str, description: &str) -> HashMap<String, String> {
     let mut map = HashMap::new();
     map.insert("unit".into(), unit.into());
