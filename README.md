@@ -402,6 +402,8 @@ cd rust && NOVA_ADMIN_PASSWORD='...' ./target/release/nova-server create-admin -
 
 ## Tests
 
+La CI GitHub Actions (`.github/workflows/ci.yml`) lance ces vérifications à chaque push sur `main` et à chaque pull request : frontend (types + build), backend Python (pytest), broker, moteur musical et backend Rust (`cargo check` + `cargo test` sur Ubuntu). Aucun secret n'est nécessaire.
+
 ```bash
 # Backend Python : 80 tests (auth, permissions, fichiers, terminal PTY, RCON, backups, notifications, IA…)
 cd backend && ../.venv/bin/python -m pytest
