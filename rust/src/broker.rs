@@ -324,7 +324,7 @@ impl BrokerClient {
 
     /// Envoie une action et renvoie ses données. Bloquant : voir `call_async`.
     pub fn call(&self, action: &str, params: Value) -> Result<Value, BrokerError> {
-        let frame = Self::encode(action, params)?;
+        let frame = Self::encode(action, &params)?;
         self.exchange(&frame)?.into_result()
     }
 

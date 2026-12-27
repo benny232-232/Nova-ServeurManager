@@ -5,7 +5,7 @@
 //! boucle locale et aucun appel ne sort de la machine.
 use crate::ai::engine::{
     audit_action, build_modelfile, chat_delta, error_payload, validate_model_name, ChatMessage,
-    ChatRequest, ModelfileSpec, OllamaEngine, ENGINE_UNAVAILABLE,
+    ChatRequest, LlmEngine, ModelfileSpec, OllamaEngine, ENGINE_UNAVAILABLE,
 };
 use crate::ai::hardware;
 use crate::ai::store;
@@ -99,7 +99,10 @@ fn engine() -> ApiResult<OllamaEngine> {
 }
 
 fn unavailable(detail: &str) -> ApiError {
-    ApiError::service_unavailable(json!({ "code": ENGINE_UNAVAILABLE, "message": detail }))
+    ApiError::new(
+        StatusCode::SERVICE_UNAVAILABLE,
+        json!({ "code": ENGINE_UNAVAILABLE, "message": detail }),
+    )
 }
 
 async fn require_engine() -> ApiResult<OllamaEngine> {

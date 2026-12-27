@@ -133,7 +133,7 @@ impl OllamaClient {
     ) -> Result<BoxStream<'static, Result<Bytes, AIError>>, AIError> {
         let url = self.endpoint(path)?;
         let response = self.http.post(url).json(body).send().await.map_err(upstream)?;
-        check_status(response).await?;
+        let response = check_status(response).await?;
         Ok(Box::pin(response.bytes_stream().map(|chunk| chunk.map_err(upstream))))
     }
 
