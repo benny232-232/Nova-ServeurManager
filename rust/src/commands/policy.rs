@@ -46,12 +46,10 @@ pub fn resolve_within_roots(path: &str, roots: &[&str]) -> bool {
         return !p.split(std::path::MAIN_SEPARATOR).any(|x| x == "..");
     }
     for root in roots {
-        let r = if root.ends_with('/') { root } else { &format!("{}/", root) };
         let rootn = if *root == "/" { "/" } else { root.trim_end_matches('/') };
         if p == rootn || p.starts_with(&format!("{}/", rootn)) {
             return true;
         }
-        let _ = r;
     }
     false
 }
@@ -231,7 +229,7 @@ pub fn classify(line: &str) -> Decision {
         let (lvl, reason) = segment_level(seg);
         if lvl > global {
             global = lvl;
-            reasons.push(reason);
+            reasons.push(reason.clone());
         }
         if lvl == Level::Blocked {
             return Decision { level: Level::Blocked, reason, segments: segs };
