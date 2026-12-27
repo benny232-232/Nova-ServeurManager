@@ -33,6 +33,7 @@ Services systemd, terminal réel, console Minecraft, bot Discord, tunnel Playit,
 - [Musique](#musique)
 - [NOVA AI Studio (en cours de fabrication)](#nova-ai-studio-en-cours-de-fabrication)
 - [Aide IA](#aide-ia)
+- [Mode maintenance](#mode-maintenance)
 - [Développement local](#développement-local)
 - [Tests](#tests)
 - [Sécurité](#sécurité)
@@ -321,6 +322,20 @@ NOVA_HELP_AI_KEY=une-cle-longue-et-aleatoire   # même valeur que NOVA_HELP_API_
 ```
 
 Sans `NOVA_HELP_AI_URL`, la route répond `503` et le bouton affiche « Aide indisponible ».
+
+---
+
+## Mode maintenance
+
+Un interrupteur global, dans la carte **Mode maintenance** de la page **Diagnostic** (permission `settings.manage`, donc administrateur) :
+
+- un **bandeau** s'affiche en haut de toutes les pages pour tous les utilisateurs, avec le message et la fin prévue ;
+- les **alertes automatiques** de services et de ressources sont **en pause** (les états restent suivis, sans notification) ;
+- le **diagnostic** ajoute une recommandation qui rappelle la maintenance.
+
+La **fin automatique** (30 min, 1 h, 2 h ou aucune) évite d'oublier de couper le mode.
+
+L'état est stocké dans `$NOVA_DATA_DIR/maintenance.json` pour que les deux backends (Python et Rust) lisent la même chose. Routes : `GET /api/maintenance` (`system.view`) et `POST /api/maintenance` (`settings.manage`).
 
 ---
 

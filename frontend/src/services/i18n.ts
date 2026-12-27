@@ -411,6 +411,20 @@ const fr: Dict = {
   'help.agent': 'Agent : {agent}',
   'help.sources': 'Sources',
   'help.error': 'Aide indisponible pour le moment.',
+  'maintenance.banner': 'Serveur en maintenance',
+  'maintenance.until': 'fin prévue : {date}',
+  'maintenance.card.title': 'Mode maintenance',
+  'maintenance.card.desc': 'Bandeau dans l’interface et alertes automatiques en pause.',
+  'maintenance.card.active': 'En cours',
+  'maintenance.card.enable': 'Activer le mode maintenance',
+  'maintenance.card.enable_desc': 'Les utilisateurs voient un bandeau. Les alertes de services et de ressources sont mises en pause.',
+  'maintenance.card.message': 'Message affiché (facultatif)',
+  'maintenance.card.message_placeholder': 'Exemple : mise à jour du serveur prévue ce soir.',
+  'maintenance.card.minutes': 'Fin automatique',
+  'maintenance.card.no_end': 'Sans fin automatique',
+  'maintenance.card.saved': 'Mode maintenance mis à jour.',
+  'maintenance.card.error': 'Enregistrement impossible.',
+  'maintenance.card.readonly': 'Seul un administrateur peut changer ce réglage.',
 };
 
 const en: Dict = {
@@ -822,6 +836,20 @@ const en: Dict = {
   'help.agent': 'Agent: {agent}',
   'help.sources': 'Sources',
   'help.error': 'Help is not available right now.',
+  'maintenance.banner': 'Server under maintenance',
+  'maintenance.until': 'planned end: {date}',
+  'maintenance.card.title': 'Maintenance mode',
+  'maintenance.card.desc': 'Banner in the interface and automatic alerts paused.',
+  'maintenance.card.active': 'Active',
+  'maintenance.card.enable': 'Turn on maintenance mode',
+  'maintenance.card.enable_desc': 'Users see a banner. Service and resource alerts are paused.',
+  'maintenance.card.message': 'Message shown (optional)',
+  'maintenance.card.message_placeholder': 'Example: server update tonight.',
+  'maintenance.card.minutes': 'Automatic end',
+  'maintenance.card.no_end': 'No automatic end',
+  'maintenance.card.saved': 'Maintenance mode updated.',
+  'maintenance.card.error': 'Could not save.',
+  'maintenance.card.readonly': 'Only an administrator can change this setting.',
 };
 
 const dictionaries: Record<Language, Dict> = { fr, en };

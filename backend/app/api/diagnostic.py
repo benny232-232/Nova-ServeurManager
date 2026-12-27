@@ -18,6 +18,7 @@ from fastapi import APIRouter, Depends, Request
 from app import __version__
 from app.core.deps import require_permission
 from app.core.security import AuthContext
+from app.services.maintenance import read_state as read_maintenance_state
 
 router = APIRouter(prefix="/api/diagnostic", tags=["diagnostic"])
 
@@ -198,6 +199,14 @@ async def report(request: Request, auth: AuthContext = Depends(require_permissio
     interfaces = network.get("ethernet") or []
     firewall = network.get("firewall") or {}
 
+    maintenance = read_maintenance_state()
+    health = _health(system, service_rows, network, app_update, metrics)
+    if maintenance["enabled"]:
+        health["recommendations"].insert(
+            0,
+            "Le serveur est en mode maintenance : les alertes automatiques sont en pause.",
+        )
+
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "version": __version__,
@@ -241,5 +250,6 @@ async def report(request: Request, auth: AuthContext = Depends(require_permissio
         },
         "app_update": app_update if isinstance(app_update, dict) else None,
         "metrics": metrics,
-        "health": _health(system, service_rows, network, app_update, metrics),
+        "maintenance": maintenance,
+        "health": health,
     }

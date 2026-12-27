@@ -39,6 +39,7 @@ import { NeonLogo, NeonSignature } from '../components/NeonSignature';
 import CommandPalette, { type PaletteCommand } from '../components/CommandPalette';
 import { PageBoundary } from '../components/PageBoundary';
 import HelpWidget from '../components/HelpWidget';
+import MaintenanceBanner from '../components/MaintenanceBanner';
 import { StatusRing } from '../components/StatusRing';
 import { Badge, Button, EmptyState, cn } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
@@ -523,6 +524,8 @@ export function AppLayout() {
             </div>
           </div>
         </header>
+
+        <MaintenanceBanner />
 
         <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
           <PageBoundary key={location.pathname}>

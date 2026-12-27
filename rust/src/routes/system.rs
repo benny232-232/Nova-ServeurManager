@@ -84,6 +84,7 @@ async fn overview(State(state): State<SharedState>, auth: Auth) -> ApiResult<Jso
         "info": info,
         "metrics": metrics,
         "services": cards,
+        "maintenance": crate::services::maintenance::read_state(&state.settings),
         "server_time": crate::db::now_iso(),
         "version": APP_VERSION,
     })))

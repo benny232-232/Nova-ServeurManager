@@ -187,6 +187,8 @@ async fn check_once(
     start: &Instant,
 ) {
     let settings = state.settings.clone();
+    // Pendant une maintenance planifiée, on suit les états mais on n'alerte pas.
+    let paused = crate::services::maintenance::is_active(&settings);
     let units = systemd::get_many(&settings, &settings.managed_units()).await;
     for unit in settings.managed_units() {
         let Some(info) = units.get(&unit) else { continue };
@@ -205,6 +207,9 @@ async fn check_once(
             "inactive"
         };
         let previous = last_states.insert(unit.clone(), state_name.to_string());
+        if paused {
+            continue;
+        }
         if previous.is_none() || previous.as_deref() == Some(state_name) {
             continue;
         }
@@ -255,7 +260,9 @@ async fn check_once(
             }
         }
     }
-    check_thresholds(state, cooldowns, start).await;
+    if !paused {
+        check_thresholds(state, cooldowns, start).await;
+    }
 }
 
 async fn check_thresholds(

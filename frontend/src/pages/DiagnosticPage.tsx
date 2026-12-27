@@ -16,6 +16,7 @@ import {
 import { Alert, Badge, Button, Card, EmptyState, PageHeader, ProgressBar, Spinner, cn } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 import { useT } from '../hooks/useI18n';
+import MaintenanceCard from '../components/MaintenanceCard';
 import { api } from '../services/api';
 import { errorMessage, formatBytes, formatDate, formatUptime, toneForPercent } from '../services/format';
 
@@ -460,6 +461,8 @@ export default function DiagnosticPage() {
               </dl>
             </Card>
           </div>
+
+          <MaintenanceCard />
 
           {/* Aperçu du rapport */}
           <Card title="Aperçu du rapport" subtitle="Texte prêt à copier ou à télécharger" icon={<ClipboardCopy size={16} />}>

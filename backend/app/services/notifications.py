@@ -176,6 +176,10 @@ class NotificationMonitor:
         from app.database.base import get_session_factory
 
         settings = get_settings()
+        # Pendant une maintenance planifiée, on suit les états mais on n'alerte pas.
+        from app.services.maintenance import is_active as maintenance_active
+
+        paused = maintenance_active()
         try:
             units = await systemd.get_many(settings.managed_units)
         except Exception:
@@ -190,6 +194,8 @@ class NotificationMonitor:
                 state = "active" if info.get("active") else ("failed" if info.get("failed") else "inactive")
                 previous = self.last_states.get(unit)
                 self.last_states[unit] = state
+                if paused:
+                    continue
                 if previous is None or previous == state:
                     continue
                 app_key, label = self._app_info(unit)
@@ -216,7 +222,8 @@ class NotificationMonitor:
                         title=f"{label} arrêté", message=f"Le service {unit} n'est plus actif.",
                         data={"unit": unit, "state": state},
                     )
-            await self._check_thresholds(db, settings)
+            if not paused:
+                await self._check_thresholds(db, settings)
         finally:
             db.close()
 
