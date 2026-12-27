@@ -172,9 +172,12 @@ fn cooldown_ok(
     now: f64,
     cooldown: f64,
 ) -> bool {
-    let last = cooldowns.get(kind).copied().unwrap_or(0.0);
-    if now - last < cooldown {
-        return false;
+    // Aucun envoi précédent : la première alerte part toujours, même si
+    // l'horloge monotone est plus jeune que le délai anti-doublon.
+    if let Some(last) = cooldowns.get(kind).copied() {
+        if now - last < cooldown {
+            return false;
+        }
     }
     cooldowns.insert(kind, now);
     true

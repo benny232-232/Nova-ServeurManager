@@ -1,8 +1,6 @@
 """Tests systemd, tableau de bord, pages Discord et Playit (adaptateurs simulés)."""
 from __future__ import annotations
 
-import time
-
 import pytest
 
 from app.services import command_runner as cr
@@ -36,9 +34,14 @@ UNIT_DATA = {
 }
 
 
+# Horloge monotone fixe : l'uptime lu ne doit pas dépendre de l'âge de la machine
+# (un runner fraîchement démarré a une horloge monotone très basse).
+FAKE_MONOTONIC = 10_000.0
+
+
 def show_block(unit: str) -> str:
     data = UNIT_DATA[unit]
-    mono = int((time.monotonic() - float(data["mono"])) * 1_000_000) if data["mono"] != "0" else 0
+    mono = int((FAKE_MONOTONIC - float(data["mono"])) * 1_000_000) if data["mono"] != "0" else 0
     lines = [
         f"Id={unit}", f"Description={data['Description']}", f"LoadState={data['LoadState']}",
         f"ActiveState={data['ActiveState']}", f"SubState={data['SubState']}",
@@ -86,6 +89,7 @@ def fake_handler(calls, *, failing_actions=False):
 def test_services_list_and_filters(admin, monkeypatch, settings):
     calls: list[list[str]] = []
     monkeypatch.setattr(cr, "run_command", fake_handler(calls))
+    monkeypatch.setattr("app.services.systemd.time.monotonic", lambda: FAKE_MONOTONIC)
     response = admin.get("/api/services")
     assert response.status_code == 200, response.text
     data = response.json()

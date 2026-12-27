@@ -229,8 +229,10 @@ class NotificationMonitor:
 
     def _cooldown_ok(self, kind: str, cooldown: float) -> bool:
         now = time.monotonic()
-        last = self.cooldowns.get(kind, 0.0)
-        if now - last < cooldown:
+        # Aucun envoi précédent : la première alerte part toujours, même si
+        # l'horloge monotone est plus jeune que le délai anti-doublon.
+        last = self.cooldowns.get(kind)
+        if last is not None and now - last < cooldown:
             return False
         self.cooldowns[kind] = now
         return True
