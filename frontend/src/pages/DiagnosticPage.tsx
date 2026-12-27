@@ -17,6 +17,7 @@ import { Alert, Badge, Button, Card, EmptyState, PageHeader, ProgressBar, Spinne
 import { useAuth } from '../hooks/useAuth';
 import { useT } from '../hooks/useI18n';
 import MaintenanceCard from '../components/MaintenanceCard';
+import RepairCard from '../components/RepairCard';
 import { api } from '../services/api';
 import { errorMessage, formatBytes, formatDate, formatUptime, toneForPercent } from '../services/format';
 
@@ -461,6 +462,8 @@ export default function DiagnosticPage() {
               </dl>
             </Card>
           </div>
+
+          <RepairCard />
 
           <MaintenanceCard />
 

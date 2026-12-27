@@ -12,6 +12,7 @@ pub mod music;
 pub mod network;
 pub mod notifications;
 pub mod power;
+pub mod public;
 pub mod services;
 pub mod settings;
 pub mod system;
@@ -50,6 +51,7 @@ pub fn build_router(state: SharedState) -> Router {
         .merge(backups::router())
         .merge(help::router())
         .merge(maintenance::router())
+        .merge(public::router())
         .merge(network::router())
         .merge(updates::router())
         .merge(power::router())

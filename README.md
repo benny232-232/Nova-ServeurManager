@@ -34,6 +34,7 @@ Services systemd, terminal réel, console Minecraft, bot Discord, tunnel Playit,
 - [NOVA AI Studio (en cours de fabrication)](#nova-ai-studio-en-cours-de-fabrication)
 - [Aide IA](#aide-ia)
 - [Mode maintenance](#mode-maintenance)
+- [Statut public, journal et réparation](#statut-public-journal-et-réparation)
 - [Développement local](#développement-local)
 - [Tests](#tests)
 - [Sécurité](#sécurité)
@@ -336,6 +337,14 @@ Un interrupteur global, dans la carte **Mode maintenance** de la page **Diagnost
 La **fin automatique** (30 min, 1 h, 2 h ou aucune) évite d'oublier de couper le mode.
 
 L'état est stocké dans `$NOVA_DATA_DIR/maintenance.json` pour que les deux backends (Python et Rust) lisent la même chose. Routes : `GET /api/maintenance` (`system.view`) et `POST /api/maintenance` (`settings.manage`).
+
+---
+
+## Statut public, journal et réparation
+
+- **Statut public** : la page `/statut` s'ouvre **sans connexion** et montre l'état actif des services gérés, la version et une éventuelle maintenance. Elle lit `GET /api/public/status`, qui n'expose ni chemin, ni IP, ni compte.
+- **Journal de bord** : la page `/journal` regroupe les événements récents par jour (aujourd'hui, hier, plus ancien). Elle s'appuie sur les notifications déjà enregistrées.
+- **Diagnostic en un clic** : dans la page **Diagnostic**, la carte *Diagnostic en un clic* liste les services gérés arrêtés ou en échec et propose **Démarrer** ou **Redémarrer**, avec une confirmation. Elle demande la permission `services.manage` et utilise la route existante `POST /api/services/{unit}/action`.
 
 ---
 

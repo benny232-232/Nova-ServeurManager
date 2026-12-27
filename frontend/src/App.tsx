@@ -10,6 +10,7 @@ import AudioPage from './pages/AudioPage';
 import BackupsPage from './pages/BackupsPage';
 import DashboardPage from './pages/DashboardPage';
 import DiagnosticPage from './pages/DiagnosticPage';
+import JournalPage from './pages/JournalPage';
 import DiscordPage from './pages/DiscordPage';
 import FilesPage from './pages/FilesPage';
 import LoginPage from './pages/LoginPage';
@@ -21,6 +22,7 @@ import NotificationsPage from './pages/NotificationsPage';
 import PlayitPage from './pages/PlayitPage';
 import PowerPage from './pages/PowerPage';
 import ServicesPage from './pages/ServicesPage';
+import StatusPage from './pages/StatusPage';
 import SettingsPage from './pages/SettingsPage';
 import TerminalPage from './pages/TerminalPage';
 import UpdatesPage from './pages/UpdatesPage';
@@ -64,6 +66,7 @@ export default function App() {
           <EventsProvider>
             <Routes>
               <Route path="/login" element={<LoginRoute />} />
+              <Route path="/statut" element={<StatusPage />} />
               <Route element={<ProtectedLayout />}>
                 <Route path="/" element={<DashboardPage />} />
                 <Route path="/terminal" element={<TerminalPage />} />
@@ -114,6 +117,7 @@ export default function App() {
                 <Route path="/files" element={<FilesPage />} />
                 <Route path="/network" element={<NetworkPage />} />
                 <Route path="/diagnostic" element={<DiagnosticPage />} />
+                <Route path="/journal" element={<JournalPage />} />
                 <Route path="/updates" element={<UpdatesPage />} />
                 <Route path="/backups" element={<BackupsPage />} />
                 <Route path="/power" element={<PowerPage />} />
