@@ -1,5 +1,6 @@
 //! Routeur HTTP + WebSocket, health-check et service de l'interface compilée (SPA).
 pub mod ai;
+pub mod app_update;
 pub mod apps;
 pub mod auth;
 pub mod backups;
@@ -56,6 +57,7 @@ pub fn build_router(state: SharedState) -> Router {
         .merge(hardware::router())
         .merge(network::router())
         .merge(updates::router())
+        .merge(app_update::router())
         .merge(power::router())
         .merge(terminal::router())
         .merge(ai::router())

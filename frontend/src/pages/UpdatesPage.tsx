@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   Clock,
   Download,
+  Github,
   History,
   Package,
   RefreshCw,
@@ -22,8 +23,10 @@ import {
   Input,
   PageHeader,
   Spinner,
+  Tabs,
   cn,
 } from '../components/ui';
+import AppUpdatePanel from '../components/AppUpdatePanel';
 import { useAuth } from '../hooks/useAuth';
 import { useEvents } from '../hooks/useEvents';
 import { useT } from '../hooks/useI18n';
@@ -67,6 +70,13 @@ interface SearchResponse {
 }
 
 type ActionKind = 'upgrade' | 'autoremove';
+
+type UpdatesTab = 'system' | 'nova';
+
+const UPDATES_TABS = [
+  { id: 'system', label: 'Système (Fedora)', icon: <Package size={15} /> },
+  { id: 'nova', label: 'NOVA et application', icon: <Github size={15} /> },
+];
 
 /* ------------------------------------------------------------------ Petits composants */
 function TaskStatusBadge({ status }: { status: string }) {
@@ -135,6 +145,7 @@ export default function UpdatesPage() {
   const { hasPerm } = useAuth();
   const { subscribe } = useEvents();
   const canManage = hasPerm('updates.manage');
+  const [tab, setTab] = useState<UpdatesTab>('system');
 
   const [status, setStatus] = useState<UpdatesStatus | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
@@ -382,6 +393,7 @@ export default function UpdatesPage() {
           ) : undefined
         }
         actions={
+          tab === 'system' ? (
           <>
             <Button
               variant="secondary"
@@ -401,9 +413,16 @@ export default function UpdatesPage() {
               {checking ? 'Vérification…' : 'Vérifier les mises à jour'}
             </Button>
           </>
+          ) : undefined
         }
       />
 
+      <Tabs tabs={UPDATES_TABS} active={tab} onChange={(id) => setTab(id as UpdatesTab)} />
+
+      {tab === 'nova' ? (
+        <AppUpdatePanel />
+      ) : (
+        <>
       {statusError && (
         <Alert
           tone="danger"
@@ -884,6 +903,8 @@ export default function UpdatesPage() {
           </Alert>
         )}
       </ConfirmDialog>
+        </>
+      )}
     </div>
   );
 }

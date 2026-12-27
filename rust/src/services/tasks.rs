@@ -189,14 +189,61 @@ impl TaskManager {
         let state_clone = state.clone();
         let action_owned = action.to_string();
         tokio::spawn(async move {
-            run_task(manager, state_clone, task_id, action_owned).await;
+            run_task(manager, state_clone, task_id, "nova-dnf", vec![action_owned]).await;
+        });
+        Ok(meta)
+    }
+
+    /// Démarre la mise à jour de NOVA depuis le dépôt GitHub (helper root `nova-update`).
+    /// `Err(TaskConflict)` si une opération est déjà en cours.
+    pub fn start_app_update_task(
+        &self,
+        state: &SharedState,
+        created_by: Option<&str>,
+    ) -> Result<Value, TaskConflict> {
+        let (task_id, meta) = {
+            let mut inner = self.inner.lock().unwrap();
+            if inner.tasks.values().any(|task| task.status == "running") {
+                return Err(TaskConflict(
+                    "Une opération est déjà en cours. Attendez sa fin.".to_string(),
+                ));
+            }
+            let task = TaskState {
+                id: uuid::Uuid::new_v4().simple().to_string(),
+                kind: "app.update".to_string(),
+                title: "Mise à jour de NOVA".to_string(),
+                status: "running".to_string(),
+                lines: Vec::new(),
+                returncode: None,
+                created_at: now_iso(),
+                finished_at: None,
+                created_by: created_by.map(|name| name.to_string()),
+                error: None,
+            };
+            let id = task.id.clone();
+            let meta = task.meta();
+            inner.tasks.insert(id.clone(), task);
+            Self::trim(&mut inner);
+            (id, meta)
+        };
+        let manager = task_manager().clone();
+        let state_clone = state.clone();
+        tokio::spawn(async move {
+            run_task(manager, state_clone, task_id, "nova-update", Vec::new()).await;
         });
         Ok(meta)
     }
 }
 
-async fn run_task(manager: Arc<TaskManager>, state: SharedState, task_id: String, action: String) {
-    let args = helper_command(&state.settings, "nova-dnf", &[action.as_str()]);
+async fn run_task(
+    manager: Arc<TaskManager>,
+    state: SharedState,
+    task_id: String,
+    helper: &str,
+    helper_args: Vec<String>,
+) {
+    let str_args: Vec<&str> = helper_args.iter().map(|value| value.as_str()).collect();
+    let args = helper_command(&state.settings, helper, &str_args);
     manager.broadcast_meta(&state, &task_id);
 
     let mut cmd = tokio::process::Command::new(&args[0]);
@@ -310,18 +357,23 @@ async fn finish_task(
                         task.status = "success".to_string();
                     } else {
                         task.status = "failed".to_string();
-                        task.error = Some(format!("La commande DNF s'est terminée avec le code {code}."));
+                        task.error = Some(format!("La commande s'est terminée avec le code {code}."));
                     }
                 }
             }
             task.finished_at = Some(now_iso());
-            Some((task.title.clone(), task.status.clone(), task.error.clone()))
+            Some((
+                task.kind.clone(),
+                task.title.clone(),
+                task.status.clone(),
+                task.error.clone(),
+            ))
         } else {
             None
         }
     };
     manager.broadcast_meta(state, task_id);
-    if let Some((title, status, error)) = info {
+    if let Some((kind, title, status, error)) = info {
         let success = status == "success";
         let severity = if success { "success" } else { "critical" };
         let notif_title = if success {
@@ -329,14 +381,19 @@ async fn finish_task(
         } else {
             format!("{title} en échec")
         };
+        let is_app_update = kind == "app.update";
         let message = if success {
-            "L'opération DNF s'est terminée avec succès.".to_string()
+            if is_app_update {
+                "La mise à jour de NOVA s'est terminée avec succès. NOVA va redémarrer.".to_string()
+            } else {
+                "L'opération DNF s'est terminée avec succès.".to_string()
+            }
         } else {
-            error.unwrap_or_else(|| "L'opération DNF a échoué.".to_string())
+            error.unwrap_or_else(|| "L'opération a échoué.".to_string())
         };
         create_notification(
             state,
-            "update.completed",
+            if is_app_update { "app_update.completed" } else { "update.completed" },
             severity,
             &notif_title,
             &message,
