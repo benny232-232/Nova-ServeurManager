@@ -121,6 +121,82 @@
   --c-amber: 161 98 7;
 }
 
+/* NOVA FOREST — verts profonds sur fond nuit végétal. */
+[data-theme='forest'] {
+  --c-bg: 8 14 11;
+  --c-surface: 13 22 17;
+  --c-card: 18 30 23;
+  --c-border: 34 51 41;
+  --c-input: 11 19 15;
+  --c-primary: 52 211 153;
+  --c-secondary: 110 231 183;
+  --c-success: 52 211 153;
+  --c-danger: 248 113 113;
+  --c-warning: 250 204 21;
+  --c-text: 236 253 244;
+  --c-muted: 158 179 166;
+  --c-ink: 8 14 11;
+  --c-ember: 251 146 60;
+  --c-amber: 253 224 71;
+}
+
+/* NOVA SUNSET — orange, rose et jaune sur fond prune. */
+[data-theme='sunset'] {
+  --c-bg: 20 10 18;
+  --c-surface: 30 15 26;
+  --c-card: 40 21 34;
+  --c-border: 66 36 54;
+  --c-input: 26 13 22;
+  --c-primary: 251 146 60;
+  --c-secondary: 244 114 182;
+  --c-success: 74 222 128;
+  --c-danger: 255 99 99;
+  --c-warning: 253 224 71;
+  --c-text: 255 240 245;
+  --c-muted: 198 165 180;
+  --c-ink: 26 10 20;
+  --c-ember: 255 106 40;
+  --c-amber: 255 214 84;
+}
+
+/* NOVA OCEAN — cyan et bleu sur fond abyssal. */
+[data-theme='ocean'] {
+  --c-bg: 4 12 20;
+  --c-surface: 8 20 32;
+  --c-card: 12 28 44;
+  --c-border: 24 48 72;
+  --c-input: 6 16 26;
+  --c-primary: 34 211 238;
+  --c-secondary: 96 165 250;
+  --c-success: 45 212 191;
+  --c-danger: 251 113 133;
+  --c-warning: 252 211 77;
+  --c-text: 230 245 255;
+  --c-muted: 148 177 200;
+  --c-ink: 4 12 20;
+  --c-ember: 251 146 60;
+  --c-amber: 253 224 71;
+}
+
+/* NOVA PAPER — thème clair chaud, couleurs terre. */
+[data-theme='paper'] {
+  --c-bg: 247 243 233;
+  --c-surface: 255 253 247;
+  --c-card: 255 253 247;
+  --c-border: 217 208 192;
+  --c-input: 250 246 238;
+  --c-primary: 154 78 21;
+  --c-secondary: 120 83 45;
+  --c-success: 31 110 62;
+  --c-danger: 176 32 48;
+  --c-warning: 146 88 8;
+  --c-text: 38 31 22;
+  --c-muted: 95 85 72;
+  --c-ink: 255 255 255;
+  --c-ember: 194 65 12;
+  --c-amber: 161 98 7;
+}
+
 @layer base {
   html {
     font-size: var(--base-font-size, 16px);
@@ -416,6 +492,30 @@
   --pv-card: 16 22 36;
   --pv-accent: 129 140 248;
   --pv-text: 226 232 240;
+}
+.theme-preview--forest {
+  --pv-bg: 8 14 11;
+  --pv-card: 18 30 23;
+  --pv-accent: 52 211 153;
+  --pv-text: 236 253 244;
+}
+.theme-preview--sunset {
+  --pv-bg: 20 10 18;
+  --pv-card: 40 21 34;
+  --pv-accent: 251 146 60;
+  --pv-text: 255 240 245;
+}
+.theme-preview--ocean {
+  --pv-bg: 4 12 20;
+  --pv-card: 12 28 44;
+  --pv-accent: 34 211 238;
+  --pv-text: 230 245 255;
+}
+.theme-preview--paper {
+  --pv-bg: 247 243 233;
+  --pv-card: 255 253 247;
+  --pv-accent: 154 78 21;
+  --pv-text: 38 31 22;
 }
 
 /* Ligne de signature 4 couleurs en haut de la fenêtre. */

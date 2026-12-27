@@ -64,7 +64,20 @@ fn validate_preferences(prefs: &Value) -> ApiResult<Map<String, Value>> {
         let Some(theme_s) = theme.as_str() else {
             return Err(ApiError::bad_request("Thème invalide."));
         };
-        if !["dark", "light", "midnight", "custom", "neon", "neon-light"].contains(&theme_s) {
+        if ![
+            "dark",
+            "light",
+            "midnight",
+            "custom",
+            "neon",
+            "neon-light",
+            "forest",
+            "sunset",
+            "ocean",
+            "paper",
+        ]
+        .contains(&theme_s)
+        {
             return Err(ApiError::bad_request("Thème invalide."));
         }
         clean.insert("theme".into(), json!(theme_s));

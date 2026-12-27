@@ -19,7 +19,10 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CSS_FILE = resolve(ROOT, 'frontend/src/styles/index.css');
 
-const THEMES = ['dark', 'light', 'midnight', 'custom', 'neon', 'neon-light'];
+const THEMES = [
+  'dark', 'light', 'midnight', 'custom', 'neon', 'neon-light',
+  'forest', 'sunset', 'ocean', 'paper',
+];
 const VARS = [
   'bg', 'surface', 'card', 'border', 'text', 'muted',
   'primary', 'secondary', 'success', 'warning', 'danger', 'ink',

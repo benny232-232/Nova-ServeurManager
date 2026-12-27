@@ -21,7 +21,17 @@ export interface TerminalPreferences {
   save_history: boolean;
 }
 
-export type ThemeId = 'dark' | 'light' | 'midnight' | 'custom' | 'neon' | 'neon-light';
+export type ThemeId =
+  | 'dark'
+  | 'light'
+  | 'midnight'
+  | 'custom'
+  | 'neon'
+  | 'neon-light'
+  | 'forest'
+  | 'sunset'
+  | 'ocean'
+  | 'paper';
 export type EffectsLevel = 'full' | 'reduced' | 'none';
 
 /** Préférence système : animations réduites demandées par le poste. */

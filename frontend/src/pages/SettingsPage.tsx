@@ -180,6 +180,26 @@ const THEME_CARDS: Array<{
     label: 'Midnight',
     description: 'Très sombre, idéal de nuit',
   },
+  {
+    id: 'forest',
+    label: 'Forêt',
+    description: 'Verts profonds sur fond nuit',
+  },
+  {
+    id: 'sunset',
+    label: 'Coucher de soleil',
+    description: 'Orange et rose sur fond prune',
+  },
+  {
+    id: 'ocean',
+    label: 'Océan',
+    description: 'Cyan et bleu sur fond abyssal',
+  },
+  {
+    id: 'paper',
+    label: 'Papier',
+    description: 'Thème clair chaud, couleurs terre',
+  },
 ];
 
 const EFFECTS_OPTIONS: Array<{ id: EffectsLevel; labelKey: string; descKey: string }> = [

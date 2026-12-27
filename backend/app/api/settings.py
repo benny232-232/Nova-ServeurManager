@@ -26,7 +26,10 @@ PREFERENCE_KEYS = {
     "theme", "custom_colors", "language", "font_size", "notifications",
     "auto_refresh_seconds", "terminal", "dashboard_compact", "effects",
 }
-THEMES = ("dark", "light", "midnight", "custom", "neon", "neon-light")
+THEMES = (
+    "dark", "light", "midnight", "custom", "neon", "neon-light",
+    "forest", "sunset", "ocean", "paper",
+)
 LANGUAGES = ("fr", "en", "es", "de", "it", "pt", "nl", "pl", "tr", "ru", "uk", "ja", "zh")
 EFFECTS = ("full", "reduced", "none")
 
