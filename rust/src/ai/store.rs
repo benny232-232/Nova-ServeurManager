@@ -930,7 +930,7 @@ mod tests {
         db.connect()
             .expect("db")
             .execute_batch(
-                "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY);\nINSERT OR IGNORE INTO users (id) VALUES (1), (2), (3);",
+                "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY);\nINSERT OR IGNORE INTO users (id) VALUES (1), (2), (3), (7);",
             )
             .expect("table users");
         (db, path)
@@ -1043,7 +1043,7 @@ mod tests_local_extra {
         db.connect()
             .expect("db")
             .execute_batch(
-                "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY);\nINSERT OR IGNORE INTO users (id) VALUES (1), (2), (3);",
+                "CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY);\nINSERT OR IGNORE INTO users (id) VALUES (1), (2), (3), (7);",
             )
             .expect("table users");
         (db, path)
