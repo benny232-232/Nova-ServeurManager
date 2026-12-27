@@ -48,7 +48,7 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - name: Installer les dépendances
-        run: pip install -r backend/requirements.txt
+        run: pip install -q -r backend/requirements.txt
       - name: Lancer les tests
         working-directory: backend
         run: python -m pytest -q
@@ -62,7 +62,11 @@ jobs:
         with:
           python-version: '3.12'
       - name: Installer pytest
-        run: pip install pytest
+        run: pip install -q pytest
+      # Les tests PTY du broker cherchent l'utilisateur Linux "nova-admin" :
+      # il n'existe pas sur le runner, donc on le crée comme sur Fedora.
+      - name: Créer l'utilisateur de test nova-admin
+        run: sudo useradd -M -s /bin/bash nova-admin
       - name: Lancer les tests
         run: python -m pytest -q broker/tests
 
@@ -83,14 +87,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Installer les outils de compilation C
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends build-essential pkg-config
+        run: sudo apt-get -qq update && sudo apt-get -qq install -y --no-install-recommends build-essential pkg-config
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
+      # Les erreurs sont limitées aux dernières lignes pour rester lisibles dans le journal.
       - name: Vérifier la compilation
         working-directory: rust
-        run: cargo check --locked --all-targets
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo check --locked --all-targets --message-format short 2>&1 | tail -40
       - name: Lancer les tests
         working-directory: rust
-        run: cargo test --locked
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo test --locked 2>&1 | tail -40

@@ -74,4 +74,3 @@ def _settings(data_dir, tmp_path, minecraft_dir=None):
         metrics_enabled=False,
         notifications_enabled=False,
     )
-"""
