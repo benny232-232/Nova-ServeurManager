@@ -12,8 +12,7 @@ même frontend. Binaire : `nova-server`.
 2. **Ne lance JAMAIS `cargo`, `rustc`, ni de build** : la VM n'a que 2 cœurs / 3 Go ; l'orchestrateur compile
    lui-même après chaque vague. Relis ton code avec soin (types, imports, `?`, emprunts).
 3. Pas de nouvelle dépendance : utilise uniquement les crates de `rust/Cargo.toml`
-   (axum 0.8 `ws`/`multipart`, tokio, rusqlite 0.32, serde_json, regex, chrono, uuid, sysinfo 0.33, portable-pty 0.8,
-   tar, flate2, walkdir, zip 2, tempfile, libc, tokio-util, tokio-stream, futures-util, bytes, base64, hex, sha2, rand,
+   (axum 0.8 `ws`/`multipart`, tokio, rusqlite 0.32, serde_json, regex, chrono, uuid, portable-pty 0.8, tar, flate2, walkdir, zip 2, tempfile, libc, tokio-util, futures-util, bytes, base64, hex, sha2, rand,
    percent-encoding, urlencoding, mime_guess, rpassword, dotenvy, tracing, tower, tower-http).
 4. Lis d'abord : `backend/app/api/<module>.py`, le(s) service(s) Python correspondant(s), `backend/tests/test_*.py`
    concernés, `frontend/src/services/api.ts` (formes attendues), puis le socle Rust ci-dessous.

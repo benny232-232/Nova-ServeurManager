@@ -17,7 +17,6 @@ tokio = { version = "1", features = ["full"] }
 # Client HTTP du moteur de langage local (Ollama, HTTP sur 127.0.0.1) : aucun TLS.
 reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
 tokio-util = { version = "0.7", features = ["io"] }
-tokio-stream = "0.1"
 tower = "0.5"
 tower-http = { version = "0.6", features = ["limit", "cors"] }
 futures-util = "0.3"
@@ -41,7 +40,6 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 mime_guess = "2"
 percent-encoding = "2"
 urlencoding = "2"
-sysinfo = "0.33"
 portable-pty = "0.8"
 tar = "0.4"
 flate2 = "1"
