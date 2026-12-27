@@ -437,7 +437,7 @@ export default function MonitoringPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Surveillance"
+        title={t('nav.monitoring')}
         subtitle="CPU, mémoire, disque, réseau et processus du serveur en temps réel."
         icon={<Activity size={21} />}
         badge={

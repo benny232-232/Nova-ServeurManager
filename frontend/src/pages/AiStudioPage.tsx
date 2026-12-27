@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { Alert, Badge, Button, Card, ConfirmDialog, EmptyState, PageHeader, Spinner, Tabs, cn } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
+import { useT } from '../hooks/useI18n';
 import { aiApi, type AiProject, type AiProjectTemplate, type AiStatus, type AiTreeNode } from '../services/ai';
 import { errorMessage } from '../services/format';
 import { AiAssistantPanel } from '../ai/AiAssistantPanel';
@@ -56,6 +57,7 @@ interface PromptState {
 
 export default function AiStudioPage() {
   const { hasPerm, user } = useAuth();
+  const t = useT();
   const canView = hasPerm('ai.view');
   const canUse = hasPerm('ai.use');
 
@@ -596,7 +598,7 @@ export default function AiStudioPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="NOVA AI Studio"
+        title={t('nav.ai')}
         icon={<BrainCircuit size={22} />}
         subtitle="Environnement intégré de développement d’IA : éditeur Python, datasets, entraînement NumPy, visualisation du réseau, modèles, historique et assistant local."
         badge={

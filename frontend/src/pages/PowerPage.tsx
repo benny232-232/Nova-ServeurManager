@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Alert, Button, Card, Input, Modal, PageHeader } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
+import { useT } from '../hooks/useI18n';
 import { api } from '../services/api';
 import { errorMessage } from '../services/format';
 
@@ -84,6 +85,7 @@ const DELAY_OPTIONS = [0, 1, 5, 10, 15, 30, 60];
 export default function PowerPage() {
   const { hasPerm } = useAuth();
   const canManage = hasPerm('power.manage');
+  const t = useT();
 
   const [activeAction, setActiveAction] = useState<PowerAction | null>(null);
   const [delayMinutes, setDelayMinutes] = useState<number>(5);
@@ -152,7 +154,7 @@ export default function PowerPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Alimentation"
+        title={t('nav.power')}
         subtitle="Extinction, redémarrage et annulation planifiée du serveur Fedora."
         icon={<Power size={21} />}
       />

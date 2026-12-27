@@ -28,6 +28,7 @@ import {
   cn,
 } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
+import { useT } from '../hooks/useI18n';
 import { usePreferences } from '../hooks/usePreferences';
 import { ApiError, api } from '../services/api';
 import { errorMessage, formatShortDate, formatTime } from '../services/format';
@@ -129,6 +130,7 @@ function StatusDot({ status, className = '' }: { status: TerminalStatus; classNa
 
 export default function TerminalPage() {
   const { user, hasPerm } = useAuth();
+  const t = useT();
   const { prefs, updatePreferences } = usePreferences();
   const canTerminalPerm = hasPerm('terminal.use');
 
@@ -407,7 +409,7 @@ export default function TerminalPage() {
   return (
     <div>
       <PageHeader
-        title="Terminal"
+        title={t('nav.terminal')}
         subtitle="Session shell interactive sur le serveur Fedora, via un vrai PTY et un WebSocket chiffré."
         icon={<SquareTerminal size={21} />}
         badge={

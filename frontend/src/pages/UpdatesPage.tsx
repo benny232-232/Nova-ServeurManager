@@ -361,7 +361,7 @@ export default function UpdatesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Mises à jour Fedora"
+        title={t('nav.updates')}
         subtitle="Paquets Fedora, mises à jour DNF, historique et recherche."
         icon={<RefreshCw size={21} />}
         badge={

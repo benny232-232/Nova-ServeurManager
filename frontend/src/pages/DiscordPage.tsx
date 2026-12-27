@@ -146,7 +146,7 @@ export default function DiscordPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Bot Discord"
+        title={t('nav.discord')}
         subtitle={
           <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>Service</span>

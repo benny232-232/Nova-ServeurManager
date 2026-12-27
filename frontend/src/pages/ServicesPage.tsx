@@ -30,6 +30,7 @@ import {
   cn,
 } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
+import { useT } from '../hooks/useI18n';
 import { api } from '../services/api';
 import { errorMessage, formatBytes, formatDate, formatNumber, formatShortDate, formatUptime } from '../services/format';
 import type { SystemdUnit } from '../services/types';
@@ -77,6 +78,7 @@ function unitFileTone(state: string): 'success' | 'muted' | 'info' | 'warning' {
 export default function ServicesPage() {
   const { hasPerm } = useAuth();
   const canManage = hasPerm('services.manage');
+  const t = useT();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [units, setUnits] = useState<SystemdUnit[]>([]);
@@ -278,7 +280,7 @@ export default function ServicesPage() {
   return (
     <div>
       <PageHeader
-        title="Services systemd"
+        title={t('nav.services')}
         subtitle={`${counts.count} service(s) · ${counts.active} actif(s) · ${counts.failed} en échec${
           lastUpdated ? ` · actualisé à ${lastUpdated.toLocaleTimeString('fr-FR')}` : ''
         }`}

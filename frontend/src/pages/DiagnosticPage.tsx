@@ -224,7 +224,7 @@ export default function DiagnosticPage() {
   if (!canView) {
     return (
       <div>
-        <PageHeader title="Diagnostic NOVA" subtitle="Rapport de santé du serveur." icon={<Stethoscope size={21} />} />
+        <PageHeader title={t('nav.diagnostic')} subtitle="Rapport de santé du serveur." icon={<Stethoscope size={21} />} />
         <Alert tone="warning" title="Accès refusé">
           Votre rôle ne permet pas de lire le diagnostic (permission <span className="font-mono">metrics.view</span>).
         </Alert>
@@ -237,7 +237,7 @@ export default function DiagnosticPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Diagnostic NOVA"
+        title={t('nav.diagnostic')}
         subtitle="Un rapport unique : santé, ressources, services, réseau et version. Copiez-le ou téléchargez-le en Markdown pour un forum ou un ticket."
         icon={<Stethoscope size={21} />}
         badge={

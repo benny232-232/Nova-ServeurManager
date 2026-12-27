@@ -379,7 +379,7 @@ export default function FilesPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Fichiers"
+        title={t('nav.files')}
         subtitle="Explorateur de fichiers sécurisé : dossiers autorisés uniquement, secrets protégés."
         icon={<FolderOpen size={21} />}
         actions={

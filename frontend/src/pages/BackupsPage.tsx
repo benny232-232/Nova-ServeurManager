@@ -23,6 +23,7 @@ import {
   cn,
 } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
+import { useT } from '../hooks/useI18n';
 import { api, downloadBlob } from '../services/api';
 import { errorMessage, formatBytes, formatDate } from '../services/format';
 
@@ -92,6 +93,7 @@ type DialogState = { type: 'restore' | 'delete'; backup: BackupRecord } | null;
 export default function BackupsPage() {
   const { hasPerm } = useAuth();
   const canManage = hasPerm('backups.manage');
+  const t = useT();
 
   const [backups, setBackups] = useState<BackupRecord[]>([]);
   const [kinds, setKinds] = useState<KindOption[]>(FALLBACK_KINDS);
@@ -225,7 +227,7 @@ export default function BackupsPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Sauvegardes"
+        title={t('nav.backups')}
         subtitle="Créez, restaurez et téléchargez des archives vérifiées par empreinte SHA-256."
         icon={<Archive size={21} />}
         actions={

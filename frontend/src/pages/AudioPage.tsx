@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Check, RefreshCw, Volume2 } from 'lucide-react';
 import { Alert, Button, Card, PageHeader, Spinner, cn } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
+import { useT } from '../hooks/useI18n';
 import { api } from '../services/api';
 import { errorMessage } from '../services/format';
 
@@ -31,6 +32,7 @@ const MODE_LABELS: Record<string, string> = {
 export default function AudioPage() {
   const { hasPerm } = useAuth();
   const canManage = hasPerm('music.manage');
+  const t = useT();
 
   const [state, setState] = useState<OutputState | null>(null);
   const [selected, setSelected] = useState('');
@@ -89,7 +91,7 @@ export default function AudioPage() {
     <div>
       <PageHeader
         icon={<Volume2 size={22} />}
-        title="Sortie audio"
+        title={t('nav.audio')}
         subtitle="Choisissez la sortie du son du serveur Fedora. La musique du module Musique passe par cette sortie."
         actions={
           <Button variant="outline" icon={<RefreshCw size={15} />} onClick={() => void load()} loading={loading}>

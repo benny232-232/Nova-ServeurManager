@@ -326,7 +326,7 @@ export default function NetworkPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Réseau"
+        title={t('nav.network')}
         subtitle="Interfaces, passerelle, DNS, pare-feu, Tailscale et outils de diagnostic."
         icon={<Network size={21} />}
         actions={

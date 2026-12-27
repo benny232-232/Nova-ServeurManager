@@ -2328,7 +2328,7 @@ export default function SettingsPage() {
   return (
     <div>
       <PageHeader
-        title="Paramètres"
+        title={t('nav.settings')}
         subtitle="Personnalisez l’interface et le terminal, et gérez la sécurité de votre compte."
         icon={<Settings size={21} />}
         badge={

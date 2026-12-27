@@ -137,7 +137,7 @@ export default function PlayitPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Playit"
+        title={t('nav.playit')}
         subtitle={
           <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>Tunnel Playit.gg</span>
