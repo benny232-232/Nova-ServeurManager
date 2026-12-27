@@ -8,10 +8,11 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
 from app import __version__
 from app.api.system import build_service_cards
+from app.core.config import get_settings
 from app.services.maintenance import read_state as read_maintenance_state
 
 router = APIRouter(prefix="/api/public", tags=["public"])
@@ -19,7 +20,13 @@ router = APIRouter(prefix="/api/public", tags=["public"])
 
 @router.get("/status")
 async def status() -> dict:
-    """État condensé du serveur pour la page de statut publique."""
+    """État condensé du serveur pour la page de statut publique.
+
+    Désactivé par défaut : il faut `NOVA_PUBLIC_STATUS=true` sur le serveur.
+    """
+    if not get_settings().public_status:
+        raise HTTPException(status_code=404, detail="Le statut public est désactivé.")
+
     try:
         cards = await build_service_cards()
     except Exception:  # noqa: BLE001 - la page publique ne doit jamais planter

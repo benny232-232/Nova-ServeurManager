@@ -3,7 +3,7 @@
 //! La route ne renvoie que version, état actif des services gérés et mode
 //! maintenance. Aucun chemin, IP ni identifiant de compte.
 use crate::db::now_iso;
-use crate::error::APP_VERSION;
+use crate::error::{ApiError, ApiResult, APP_VERSION};
 use crate::routes::system::build_service_cards;
 use crate::services::maintenance;
 use crate::state::SharedState;
@@ -16,7 +16,11 @@ pub fn router() -> Router<SharedState> {
     Router::new().route("/api/public/status", get(status))
 }
 
-async fn status(State(state): State<SharedState>) -> Json<Value> {
+async fn status(State(state): State<SharedState>) -> ApiResult<Json<Value>> {
+    // Désactivé par défaut : il faut NOVA_PUBLIC_STATUS=true sur le serveur.
+    if !state.settings.public_status {
+        return Err(ApiError::not_found("Le statut public est désactivé."));
+    }
     let services: Vec<Value> = build_service_cards(&state)
         .await
         .into_iter()
@@ -38,12 +42,12 @@ async fn status(State(state): State<SharedState>) -> Json<Value> {
         .iter()
         .any(|service| !service.get("active").and_then(|v| v.as_bool()).unwrap_or(false));
 
-    Json(json!({
+    Ok(Json(json!({
         "app": "NOVA Server Manager",
         "version": APP_VERSION,
         "time": now_iso(),
         "maintenance": maintenance_state,
         "services": services,
         "healthy": !down || maintenance_on,
-    }))
+    })))
 }

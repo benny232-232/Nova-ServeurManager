@@ -120,6 +120,9 @@ class Settings(BaseSettings):
     help_ai_key: str = ""  # en-tête X-Api-Key du service
     help_ai_timeout_seconds: float = 30.0
 
+    # --- Statut public (page /statut, sans connexion) ---
+    public_status: bool = False  # désactivé par défaut : choix explicite
+
     # --- Musique ---
     music_enabled: bool = True
     music_root: Path = Path("/home/nova-admin/Musique")

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Globe, RefreshCw } from 'lucide-react';
 import { Badge, Button, Card, Spinner, cn } from '../components/ui';
 import { NeonLogo, NeonSignature } from '../components/NeonSignature';
-import { api } from '../services/api';
+import { api, ApiError } from '../services/api';
 import { formatDate } from '../services/format';
 import { useT } from '../hooks/useI18n';
 
@@ -20,6 +20,7 @@ export default function StatusPage() {
   const t = useT();
   const [status, setStatus] = useState<PublicStatus | null>(null);
   const [error, setError] = useState(false);
+  const [disabled, setDisabled] = useState(false);
 
   useEffect(() => {
     document.title = 'NOVA · Statut';
@@ -34,8 +35,11 @@ export default function StatusPage() {
           setStatus(next);
           setError(false);
         })
-        .catch(() => {
-          if (alive) setError(true);
+        .catch((err) => {
+          if (!alive) return;
+          // Route coupée par NOVA_PUBLIC_STATUS=false (valeur par défaut).
+          setDisabled(err instanceof ApiError && err.status === 404);
+          setError(true);
         });
     };
     load();
@@ -80,7 +84,8 @@ export default function StatusPage() {
           ) : undefined
         }
       >
-        {error && <p className="text-sm text-danger">{t('status.error')}</p>}
+        {disabled && <p className="text-sm text-muted">{t('status.disabled')}</p>}
+        {error && !disabled && <p className="text-sm text-danger">{t('status.error')}</p>}
         {!error && !status && (
           <p className="flex items-center gap-2 text-sm text-muted">
             <Spinner size={14} /> {t('common.loading')}

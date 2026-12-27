@@ -120,6 +120,8 @@ pub struct Settings {
     pub help_ai_url: String,
     pub help_ai_key: String,
     pub help_ai_timeout_seconds: f64,
+    // --- Statut public (page /statut, sans connexion) ---
+    pub public_status: bool,
     // --- Module Musique (moteur autonome nova-music.service) ---
     pub music_enabled: bool,
     pub music_root: PathBuf,
@@ -217,6 +219,7 @@ impl Default for Settings {
             help_ai_url: String::new(),
             help_ai_key: String::new(),
             help_ai_timeout_seconds: 30.0,
+            public_status: false,
             music_enabled: true,
             music_root: PathBuf::from("/home/nova-admin/Musique"),
             music_engine_url: "http://127.0.0.1:8787".into(),
@@ -319,6 +322,7 @@ impl Settings {
             help_ai_url: env_str("NOVA_HELP_AI_URL", ""),
             help_ai_key: env_str("NOVA_HELP_AI_KEY", ""),
             help_ai_timeout_seconds: env_f64("NOVA_HELP_AI_TIMEOUT_SECONDS", d.help_ai_timeout_seconds),
+            public_status: env_bool("NOVA_PUBLIC_STATUS", d.public_status),
             music_enabled: env_bool("NOVA_MUSIC_ENABLED", d.music_enabled),
             music_root: PathBuf::from(env_str("NOVA_MUSIC_ROOT", &d.music_root.to_string_lossy())),
             music_engine_url: env_str("NOVA_MUSIC_ENGINE_URL", &d.music_engine_url),
