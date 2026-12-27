@@ -269,5 +269,3 @@ mod tests {
     #[test]
     fn blocked_bash_c() { assert_eq!(classify("bash -c 'rm -rf /'").level, Level::Blocked); }
 }
-PYEOF
-echo "written"; mkdir -p "C:\Users\benja\.freebuff\worktrees\1f31fe41\3db067af4165c61687abc61c6fd566b3b5555c7af96d697f/nova/rust/src/commands"

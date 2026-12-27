@@ -700,6 +700,8 @@ async fn chat(
     let collected: Arc<Mutex<String>> = Arc::new(Mutex::new(String::new()));
     let buffer = Arc::clone(&collected);
     let mut guard = Some(guard);
+    // Le premier flux capture ses variables : il garde sa propre copie de l'identifiant.
+    let conv_for_events = conv.clone();
     let opening = futures_util::stream::iter(vec![
         json!({ "type": "start", "conversation_id": conv.clone(), "model": model.clone() }),
         json!({ "type": "sources", "sources": sources }),
@@ -720,7 +722,7 @@ async fn chat(
                     if value.get("done").and_then(|v| v.as_bool()).unwrap_or(false) {
                         events.push(json!({
                             "type": "done",
-                            "conversation_id": conv.clone(),
+                            "conversation_id": conv_for_events.clone(),
                             "message": Value::Null,
                         }));
                     }
