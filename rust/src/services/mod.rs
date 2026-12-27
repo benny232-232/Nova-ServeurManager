@@ -1,5 +1,6 @@
 pub mod backups;
 pub mod command;
+pub mod hardware;
 pub mod logs;
 pub mod maintenance;
 pub mod network;

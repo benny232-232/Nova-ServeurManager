@@ -35,6 +35,7 @@ Services systemd, terminal réel, console Minecraft, bot Discord, tunnel Playit,
 - [Aide IA](#aide-ia)
 - [Mode maintenance](#mode-maintenance)
 - [Statut public, journal et réparation](#statut-public-journal-et-réparation)
+- [Matériel](#matériel)
 - [Développement local](#développement-local)
 - [Tests](#tests)
 - [Sécurité](#sécurité)
@@ -345,6 +346,21 @@ L'état est stocké dans `$NOVA_DATA_DIR/maintenance.json` pour que les deux bac
 - **Statut public** : la page `/statut` s'ouvre **sans connexion** et montre l'état actif des services gérés, la version et une éventuelle maintenance. Elle lit `GET /api/public/status`, qui n'expose ni chemin, ni IP, ni compte. **Désactivée par défaut** : mettez `NOVA_PUBLIC_STATUS=true` dans `/etc/nova/nova.env` puis redémarrez `nova.service`. Sans cette variable, la route répond `404` et la page affiche « statut public désactivé ».
 - **Journal de bord** : la page `/journal` regroupe les événements récents par jour (aujourd'hui, hier, plus ancien). Elle s'appuie sur les notifications déjà enregistrées.
 - **Diagnostic en un clic** : dans la page **Diagnostic**, la carte *Diagnostic en un clic* liste les services gérés arrêtés ou en échec et propose **Démarrer** ou **Redémarrer**, avec une confirmation. Elle demande la permission `services.manage` et utilise la route existante `POST /api/services/{unit}/action`.
+
+---
+
+## Matériel
+
+L'onglet **Matériel** (page `/hardware`, route `GET /api/hardware`, permission `system.view`) montre les composants du serveur :
+
+- **Processeur** : modèle, cœurs physiques, threads, fréquence, cache, architecture, température ;
+- **Mémoire** : total, utilisée, disponible, swap ;
+- **Carte mère et BIOS** : machine, carte, version et date du BIOS, système, noyau, nom d'hôte ;
+- **Disques** : modèle, taille, SSD ou HDD ;
+- **Cartes graphiques** : `lspci` et `nvidia-smi` ;
+- **Cartes réseau** : nom, adresse MAC, état.
+
+La lecture est en **lecture seule** et sans privilège particulier : `/proc`, `/sys/class/dmi/id`, puis `lsblk`, `lspci` et `nvidia-smi` s'ils sont installés. Ce qui manque s'affiche « — ».
 
 ---
 

@@ -88,6 +88,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: '/services', labelKey: 'nav.services', icon: Cog },
       { to: '/monitoring', labelKey: 'nav.monitoring', icon: Activity },
+      { to: '/hardware', labelKey: 'nav.hardware', icon: Cpu },
       { to: '/network', labelKey: 'nav.network', icon: Network },
       { to: '/diagnostic', labelKey: 'nav.diagnostic', icon: Stethoscope, permission: 'metrics.view' },
       { to: '/journal', labelKey: 'nav.journal', icon: History },

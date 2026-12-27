@@ -4,6 +4,7 @@ pub mod apps;
 pub mod auth;
 pub mod backups;
 pub mod files;
+pub mod hardware;
 pub mod help;
 pub mod maintenance;
 pub mod minecraft;
@@ -52,6 +53,7 @@ pub fn build_router(state: SharedState) -> Router {
         .merge(help::router())
         .merge(maintenance::router())
         .merge(public::router())
+        .merge(hardware::router())
         .merge(network::router())
         .merge(updates::router())
         .merge(power::router())

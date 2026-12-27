@@ -13,6 +13,7 @@ import DiagnosticPage from './pages/DiagnosticPage';
 import JournalPage from './pages/JournalPage';
 import DiscordPage from './pages/DiscordPage';
 import FilesPage from './pages/FilesPage';
+import HardwarePage from './pages/HardwarePage';
 import LoginPage from './pages/LoginPage';
 import MinecraftPage from './pages/MinecraftPage';
 import MonitoringPage from './pages/MonitoringPage';
@@ -118,6 +119,7 @@ export default function App() {
                 <Route path="/network" element={<NetworkPage />} />
                 <Route path="/diagnostic" element={<DiagnosticPage />} />
                 <Route path="/journal" element={<JournalPage />} />
+                <Route path="/hardware" element={<HardwarePage />} />
                 <Route path="/updates" element={<UpdatesPage />} />
                 <Route path="/backups" element={<BackupsPage />} />
                 <Route path="/power" element={<PowerPage />} />
