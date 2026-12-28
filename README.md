@@ -229,7 +229,7 @@ L'application Windows embarque l'interface NOVA dans une fenêtre native. Deux m
 ```powershell
 cd desktop
 npm install
-npm run dist:win        # génère release\NOVA-Server-Manager-Setup-1.1.0.exe (NSIS x64)
+npm run dist:win        # génère release\NOVA-Server-Manager-Setup-1.1.1.exe (NSIS x64)
 ```
 
 Sans droits administrateur : double-cliquez sur **`construire-installateur.bat`** à la racine. Pour lancer l'application : **`installer-nova.bat`** (installe Node.js 20 portable si besoin), puis **`lancer-nova.bat`** aux lancements suivants.
@@ -250,7 +250,7 @@ sudo dnf install -y nodejs npm dpkg fakeroot    # Fedora
 ./construire-installateur-linux.sh
 ```
 
-Résultat dans `desktop/release/` : `NOVA-Server-Manager-1.1.0-linux-x86_64.AppImage` et `nova-desktop_1.1.0_amd64.deb`, plus le dossier `linux-unpacked/`.
+Résultat dans `desktop/release/` : `NOVA-Server-Manager-1.1.1-linux-x86_64.AppImage` et `nova-desktop_1.1.1_amd64.deb`, plus le dossier `linux-unpacked/`.
 
 ```bash
 chmod +x desktop/release/NOVA-Server-Manager-*-linux-x86_64.AppImage

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.1
+
+- Terminal : même invite et mêmes alias que le terminal Fedora (shell de connexion).
+- Terminal : deux choix dans l'interface, le compte Fedora (`--terminal-runas`) et le compte `nova`.
+- `install.sh` : contrôle du terminal après installation, `lecture=never` dans sudoers.
+- Paquets Linux : `homepage`, e-mail d'auteur et `maintainer` ajoutés (le `.deb` se construit).
+- Release GitHub publiée directement, plus en brouillon.
+
 ## 1.1.0 — NEON
 
 ### Phase 0 — Audit
