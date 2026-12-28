@@ -1,5 +1,9 @@
 # NOVA Server Manager
 
+> [Français](README.md) · [English](README.en.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Italiano](README.it.md) · [Português](README.pt.md) · [Nederlands](README.nl.md) · [Polski](README.pl.md) · [Türkçe](README.tr.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [日本語](README.ja.md) · [中文](README.zh.md)
+>
+> **Français** (cette page) — choisissez une langue ci-dessus.
+
 **Le tableau de bord complet pour administrer un serveur Fedora depuis le navigateur ou depuis Windows.**
 
 Services systemd, terminal réel, console Minecraft, bot Discord, tunnel Playit, fichiers, réseau, mises à jour, sauvegardes, IA locale : tout est réuni dans une interface unique, moderne et sécurisée.
@@ -130,7 +134,8 @@ nova/
 ├── installer-nova-github.bat # Installation directe depuis GitHub (Windows)
 ├── docs/                    # Installation, Windows, sécurité, IA, NEON
 ├── .env.example             # Toutes les variables NOVA_*
-└── README.md
+├── README.<langue>.md       # Traductions : en, es, de, it, pt, nl, pl, tr, ru, uk, ja, zh
+└── README.md                # Version française (page d'accueil)
 ```
 
 ---
@@ -454,6 +459,23 @@ Les tests utilisent des adaptateurs simulés pour systemd et DNF, et de **vrais*
 | [docs/NEON-DESIGN.md](docs/NEON-DESIGN.md) | Thème NEON, palette et composants |
 | [docs/AUTH-FEDORA.md](docs/AUTH-FEDORA.md) | Broker root et PAM |
 | [docs/AGENT.md](docs/AGENT.md) | Agent et palette de commandes |
+
+### README dans d'autres langues
+
+| Langue | README |
+| --- | --- |
+| English | [README.en.md](README.en.md) |
+| Español | [README.es.md](README.es.md) |
+| Deutsch | [README.de.md](README.de.md) |
+| Italiano | [README.it.md](README.it.md) |
+| Português | [README.pt.md](README.pt.md) |
+| Nederlands | [README.nl.md](README.nl.md) |
+| Polski | [README.pl.md](README.pl.md) |
+| Türkçe | [README.tr.md](README.tr.md) |
+| Русский | [README.ru.md](README.ru.md) |
+| Українська | [README.uk.md](README.uk.md) |
+| 日本語 | [README.ja.md](README.ja.md) |
+| 中文 | [README.zh.md](README.zh.md) |
 
 ---
 
