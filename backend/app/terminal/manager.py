@@ -66,6 +66,31 @@ class TerminalSession:
         }
 
 
+def _system_locale() -> str:
+    """Langue du système (Fedora : /etc/locale.conf), pour un terminal identique à celui du bureau."""
+    try:
+        for line in Path("/etc/locale.conf").read_text(encoding="utf-8", errors="replace").splitlines():
+            line = line.strip()
+            if line.startswith("LANG="):
+                value = line.split("=", 1)[1].strip().strip('"').strip("'")
+                if value:
+                    return value
+    except OSError:
+        pass
+    return "C.UTF-8"
+
+
+# Shells qui acceptent -l (shell de connexion : /etc/profile, ~/.bash_profile, ~/.bashrc).
+_LOGIN_SHELLS = {"bash", "sh", "zsh", "fish", "ksh", "dash", "mksh", "tcsh"}
+
+
+def _shell_argv(shell: str) -> list[str]:
+    """Comme un terminal ouvert sur la machine : shell de connexion interactif."""
+    if Path(shell).name in _LOGIN_SHELLS:
+        return [shell, "-l"]
+    return [shell, "-i"]
+
+
 def _safe_int(value: Any, default: int, minimum: int, maximum: int) -> int:
     try:
         return max(minimum, min(maximum, int(value)))
@@ -110,19 +135,23 @@ class TerminalManager:
         except KeyError:  # pragma: no cover
             home = os.environ.get("HOME", "/tmp")
             user = os.environ.get("USER", "nova")
-        return {
+        env = {
             "HOME": home,
             "USER": user,
             "LOGNAME": user,
             "SHELL": shell,
             "TERM": "xterm-256color",
             "COLORTERM": "truecolor",
-            "LANG": "C.UTF-8",
-            "LC_ALL": "C.UTF-8",
+            # Même langue que le terminal de la machine (LC_ALL laisserait LANG sans effet).
+            "LANG": _system_locale(),
             "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-            "HISTFILE": os.path.join(home, ".bash_history"),
-            "HISTSIZE": "10000",
         }
+        name = Path(shell).name
+        if name == "zsh":
+            env.update({"HISTFILE": os.path.join(home, ".zsh_history"), "HISTSIZE": "10000", "SAVEHIST": "10000"})
+        elif name in ("bash", "sh", "ksh", "dash", "mksh"):
+            env.update({"HISTFILE": os.path.join(home, ".bash_history"), "HISTSIZE": "10000"})
+        return env
 
     def _resolve_cwd(self) -> str:
         settings = get_settings()
@@ -166,7 +195,7 @@ class TerminalManager:
         cwd = self._resolve_cwd()
         try:
             proc = subprocess.Popen(
-                [shell_path, "-i"],
+                _shell_argv(shell_path),
                 stdin=slave_fd,
                 stdout=slave_fd,
                 stderr=slave_fd,

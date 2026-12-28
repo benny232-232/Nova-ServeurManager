@@ -224,22 +224,65 @@ fn current_user() -> (String, String) {
     )
 }
 
+/// Langue du système (Fedora : /etc/locale.conf), pour un terminal identique
+/// à celui du bureau. LC_ALL n'est pas défini : il neutraliserait LANG.
+fn system_locale() -> String {
+    if let Ok(text) = std::fs::read_to_string("/etc/locale.conf") {
+        for line in text.lines() {
+            let line = line.trim();
+            if let Some(value) = line.strip_prefix("LANG=") {
+                let value = value.trim().trim_matches('"').trim_matches('\'');
+                if !value.is_empty() {
+                    return value.to_string();
+                }
+            }
+        }
+    }
+    "C.UTF-8".into()
+}
+
+/// Shells qui acceptent -l (shell de connexion : /etc/profile, ~/.bash_profile, ~/.bashrc).
+fn is_login_shell(shell: &str) -> bool {
+    matches!(
+        Path::new(shell).file_name().and_then(|n| n.to_str()).unwrap_or(""),
+        "bash" | "sh" | "zsh" | "fish" | "ksh" | "dash" | "mksh" | "tcsh"
+    )
+}
+
 fn clean_env(shell: &str) -> Vec<(String, String)> {
     let (home, user) = current_user();
-    let histfile = format!("{}/.bash_history", home.trim_end_matches('/'));
-    vec![
-        ("HOME".into(), home),
-        ("USER".into(), user.clone()),
-        ("LOGNAME".into(), user),
-        ("SHELL".into(), shell.to_string()),
-        ("TERM".into(), "xterm-256color".into()),
-        ("COLORTERM".into(), "truecolor".into()),
-        ("LANG".into(), "C.UTF-8".into()),
-        ("LC_ALL".into(), "C.UTF-8".into()),
-        ("PATH".into(), "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin".into()),
-        ("HISTFILE".into(), histfile),
-        ("HISTSIZE".into(), "10000".into()),
-    ]
+    let name = Path::new(shell)
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("")
+        .to_string();
+    let mut env = vec![
+        ("HOME".to_string(), home.clone()),
+        ("USER".to_string(), user.clone()),
+        ("LOGNAME".to_string(), user),
+        ("SHELL".to_string(), shell.to_string()),
+        ("TERM".to_string(), "xterm-256color".to_string()),
+        ("COLORTERM".to_string(), "truecolor".to_string()),
+        ("LANG".to_string(), system_locale()),
+        (
+            "PATH".to_string(),
+            "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin".to_string(),
+        ),
+    ];
+    let home_trim = home.trim_end_matches('/');
+    match name.as_str() {
+        "zsh" => {
+            env.push(("HISTFILE".into(), format!("{home_trim}/.zsh_history")));
+            env.push(("HISTSIZE".into(), "10000".into()));
+            env.push(("SAVEHIST".into(), "10000".into()));
+        }
+        "bash" | "sh" | "ksh" | "dash" | "mksh" => {
+            env.push(("HISTFILE".into(), format!("{home_trim}/.bash_history")));
+            env.push(("HISTSIZE".into(), "10000".into()));
+        }
+        _ => {}
+    }
+    env
 }
 
 /// Vrai si le répertoire existe ET est traversable par le service (access X_OK).
@@ -456,7 +499,8 @@ impl TerminalManager {
             .map_err(|e| TerminalError(format!("Impossible de démarrer le shell : {e}")))?;
 
         let mut cmd = CommandBuilder::new(&shell_path);
-        cmd.arg("-i");
+        // Comme un terminal ouvert sur la machine : shell de connexion interactif.
+        cmd.arg(if is_login_shell(&shell_path) { "-l" } else { "-i" });
         cmd.cwd(cwd.as_str());
         cmd.env_clear();
         for (key, value) in &env {
