@@ -56,6 +56,7 @@ DISCORD_DIR="${NOVA_DISCORD_DIR:-/home/nova-admin/bots/discord}"
 TERMINAL_CWD="${NOVA_TERMINAL_CWD:-/home/nova-admin}"
 TERMINAL_RUNAS_USER="${NOVA_TERMINAL_RUNAS_USER:-}"
 TERMINAL_SHELL_WRAPPER="/usr/local/sbin/nova-terminal-shell"
+TERMINAL_NOVA_WRAPPER="/usr/local/sbin/nova-terminal-shell-nova"
 AI_DIR="${NOVA_AI_DIR:-}"
 FILE_ROOTS="${NOVA_FILE_ROOTS_RAW:-$MINECRAFT_DIR:/srv:/opt}"
 MANAGED_UNITS="${NOVA_MANAGED_UNITS_RAW:-celestech.service,discord-bot.service,playit.service}"
@@ -77,7 +78,8 @@ Options :
   --minecraft-dir <chemin> Dossier du serveur Minecraft (défaut : /home/nova-admin/minecraft/celestech)
   --discord-dir <chemin>   Dossier du bot Discord (défaut : /home/nova-admin/bots/discord)
   --terminal-cwd <chemin>  Répertoire initial du terminal (défaut : /home/nova-admin)
-  --terminal-runas <nom>   Ouvrir le terminal sous cet utilisateur Linux (ex. nova-admin)
+  --terminal-runas <nom>   Ajouter un choix « <nom> » dans le terminal (shell sous cet utilisateur Linux),
+                           en plus du choix « nova » (compte du service)
                            au lieu de l'utilisateur système nova (droits de cet utilisateur)
   --ai-dir <chemin>        Dossier des projets NOVA AI Studio (défaut : /var/lib/nova/ai)
   --music-dir <chemin>     Dossier musical autorisé (défaut : /home/nova-admin/Musique)
@@ -581,10 +583,10 @@ echo "Module Musique configuré (NOVA_MUSIC_ROOT=$MUSIC_DIR, moteur http://127.0
 # Option --terminal-runas : les shells proposés par l'interface sont le lanceur sous cet utilisateur.
 if [[ -n "$TERMINAL_RUNAS_USER" ]]; then
   set_env NOVA_TERMINAL_RUNAS_USER "$TERMINAL_RUNAS_USER" "$ENV_FILE"
-  set_env NOVA_TERMINAL_SHELLS_RAW "$TERMINAL_SHELL_WRAPPER" "$ENV_FILE"
+  set_env NOVA_TERMINAL_SHELLS_RAW "$TERMINAL_SHELL_WRAPPER,$TERMINAL_NOVA_WRAPPER" "$ENV_FILE"
   set_env NOVA_TERMINAL_DEFAULT_SHELL "$TERMINAL_SHELL_WRAPPER" "$ENV_FILE"
   set_env NOVA_TERMINAL_CWD "$TERMINAL_CWD" "$ENV_FILE"
-  echo "Terminal configuré pour l'utilisateur '$TERMINAL_RUNAS_USER' (lanceur $TERMINAL_SHELL_WRAPPER)."
+  echo "Terminal configuré : choix '$TERMINAL_RUNAS_USER' ($TERMINAL_SHELL_WRAPPER) et 'nova' ($TERMINAL_NOVA_WRAPPER)."
 fi
 
 HELPERS_CONF="$CONFIG_DIR/helpers.conf"
@@ -634,6 +636,17 @@ EOF
   chown root:root "$TERMINAL_SHELL_WRAPPER"
   chmod 0755 "$TERMINAL_SHELL_WRAPPER"
   echo "Lanceur du terminal installé : $TERMINAL_SHELL_WRAPPER (utilisateur $TERMINAL_RUNAS_USER)."
+
+  # Second lanceur : shell sous le compte du service "nova" (aucun sudo, aucun privilège en plus).
+  cat > "$TERMINAL_NOVA_WRAPPER" <<'EOF'
+#!/usr/bin/env bash
+# Lanceur du terminal NOVA : shell de connexion interactif sous le compte du service (nova).
+set -euo pipefail
+exec /bin/bash -il
+EOF
+  chown root:root "$TERMINAL_NOVA_WRAPPER"
+  chmod 0755 "$TERMINAL_NOVA_WRAPPER"
+  echo "Lanceur du terminal installé : $TERMINAL_NOVA_WRAPPER (utilisateur $SERVICE_USER)."
 fi
 
 SUDOERS_TMP="$(mktemp)"
@@ -748,10 +761,13 @@ if [[ -n "$TERMINAL_RUNAS_USER" && -n "$RUNAS_HOME" ]]; then
     warn "setfacl indisponible : accordez manuellement \"u:$SERVICE_USER:--x\" sur $RUNAS_HOME."
   fi
 
-  # Contrôle réel : le compte du service ouvre bien /bin/bash -il sous l'utilisateur cible.
+  # Contrôle réel : le compte du service ouvre bien /bin/bash -il sous l'utilisateur cible,
+  # et le lanceur du compte "nova" répond aussi.
   step "Contrôle du terminal (--terminal-runas=$TERMINAL_RUNAS_USER)"
   if [[ ! -x "$TERMINAL_SHELL_WRAPPER" ]]; then
     warn "Lanceur du terminal absent ou non exécutable : $TERMINAL_SHELL_WRAPPER"
+  elif [[ ! -x "$TERMINAL_NOVA_WRAPPER" ]]; then
+    warn "Lanceur du terminal absent ou non exécutable : $TERMINAL_NOVA_WRAPPER"
   else
     TERM_MARKER="NOVA_TERMINAL_OK_$TERMINAL_RUNAS_USER"
     TERM_CHECK_OUT="$(printf 'echo %s\nexit\n' "$TERM_MARKER" | timeout 30 runuser -u "$SERVICE_USER" -- "$TERMINAL_SHELL_WRAPPER" 2>&1 || true)"

@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     terminal_cwd: str = "/home/nova-admin"
     terminal_shells_raw: str = "/bin/bash,/bin/sh,/usr/bin/zsh,/usr/bin/fish"
     terminal_default_shell: str = "/bin/bash"
+    # Compte Linux sous lequel le lanceur nova-terminal-shell ouvre le shell (vide = nova).
+    terminal_runas_user: str = ""
     terminal_max_sessions_per_user: int = 8
     terminal_idle_timeout_minutes: int = 120
     terminal_scrollback_kb: int = 256

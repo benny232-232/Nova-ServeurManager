@@ -36,7 +36,7 @@ DEFAULT_PORT="8443"
 NOVA_GROUPS=("nova-admin" "nova-operator" "nova-viewer")
 HELPERS=(
   nova-ctl nova-power nova-dnf nova-backup-discord nova-restore-discord
-  nova-terminal-shell nova-broker
+  nova-terminal-shell nova-terminal-shell-nova nova-broker
 )
 # Services du serveur qui ne doivent JAMAIS être arrêtés par ce script.
 PROTECTED_UNITS=(

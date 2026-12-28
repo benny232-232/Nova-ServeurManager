@@ -125,7 +125,7 @@ Ajoutez les options après la commande. Exemple : `sudo ./scripts/install.sh --p
 | `--minecraft-dir <chemin>` | indiqué par `--help` | Dossier du serveur Minecraft (monde, `server.properties`, mods). Précisez le vôtre, par exemple `/srv/minecraft`. |
 | `--discord-dir <chemin>` | `/home/nova-admin/bots/discord` | Dossier du bot Discord. Jamais accessible directement par `nova`. |
 | `--terminal-cwd <chemin>` | `/home/nova-admin` | Dossier d'ouverture du terminal. |
-| `--terminal-runas <utilisateur>` | vide (utilisateur `nova`) | Ouvre le terminal sous ce compte Linux au lieu de `nova`. |
+| `--terminal-runas <utilisateur>` | vide (utilisateur `nova`) | Ajoute un choix « <utilisateur> » dans le terminal, en plus du choix « nova » (compte du service). |
 | `--ai-dir <chemin>` | `/var/lib/nova/ai` | Dossier des projets NOVA AI Studio. |
 | `--music-dir <chemin>` | `/home/nova-admin/Musique` | Dossier musical autorisé. |
 | `--file-roots <chemins>` | dossier Minecraft, `/srv`, `/opt` | Dossiers visibles dans le gestionnaire de fichiers, séparés par `:`. |

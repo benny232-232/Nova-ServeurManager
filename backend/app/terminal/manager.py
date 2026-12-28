@@ -84,13 +84,25 @@ def _system_locale() -> str:
 _LOGIN_SHELLS = {"bash", "sh", "zsh", "fish", "ksh", "dash", "mksh", "tcsh"}
 # Lanceur sudo qui ouvre le shell sous un compte Linux choisi (install.sh --terminal-runas).
 _RUNAS_WRAPPER = "nova-terminal-shell"
+# Lanceur qui ouvre le shell sous le compte du service (choix « nova » dans l'interface).
+_NOVA_WRAPPER = "nova-terminal-shell-nova"
+
+
+def _shell_label(path: str) -> str:
+    """Nom lisible du shell dans l'interface : compte Fedora, compte nova, ou nom du binaire."""
+    name = Path(path).name
+    if name == _RUNAS_WRAPPER:
+        return get_settings().terminal_runas_user.strip() or name
+    if name == _NOVA_WRAPPER:
+        return "nova"
+    return name
 
 
 def _shell_argv(shell: str) -> list[str]:
     """Comme un terminal ouvert sur la machine : shell de connexion interactif."""
     name = Path(shell).name
-    if name == _RUNAS_WRAPPER:
-        # Lanceur installé par install.sh (--terminal-runas) : il fixe lui-même -il.
+    if name in (_RUNAS_WRAPPER, _NOVA_WRAPPER):
+        # Lanceurs installés par install.sh (--terminal-runas) : ils fixent eux-mêmes -il.
         return [shell]
     if name in _LOGIN_SHELLS:
         return [shell, "-l"]
@@ -115,7 +127,7 @@ class TerminalManager:
         shells: list[dict[str, str]] = []
         for path in settings.terminal_shells:
             if os.path.isfile(path) and os.access(path, os.X_OK):
-                shells.append({"path": path, "name": Path(path).name})
+                shells.append({"path": path, "name": _shell_label(path)})
         return shells
 
     def _pick_shell(self, requested: str | None) -> str:

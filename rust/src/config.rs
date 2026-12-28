@@ -63,6 +63,8 @@ pub struct Settings {
     pub terminal_cwd: String,
     pub terminal_shells_raw: String,
     pub terminal_default_shell: String,
+    /// Compte Linux sous lequel le lanceur nova-terminal-shell ouvre le shell (vide = nova).
+    pub terminal_runas_user: String,
     pub terminal_max_sessions_per_user: usize,
     pub terminal_idle_timeout_minutes: i64,
     pub terminal_scrollback_kb: usize,
@@ -170,6 +172,7 @@ impl Default for Settings {
             terminal_cwd: "/home/nova-admin".into(),
             terminal_shells_raw: "/bin/bash,/bin/sh,/usr/bin/zsh,/usr/bin/fish".into(),
             terminal_default_shell: "/bin/bash".into(),
+            terminal_runas_user: String::new(),
             terminal_max_sessions_per_user: 8,
             terminal_idle_timeout_minutes: 120,
             terminal_scrollback_kb: 256,
@@ -269,6 +272,7 @@ impl Settings {
             terminal_cwd: env_str("NOVA_TERMINAL_CWD", &d.terminal_cwd),
             terminal_shells_raw: env_str("NOVA_TERMINAL_SHELLS_RAW", &d.terminal_shells_raw),
             terminal_default_shell: env_str("NOVA_TERMINAL_DEFAULT_SHELL", &d.terminal_default_shell),
+            terminal_runas_user: env_str("NOVA_TERMINAL_RUNAS_USER", &d.terminal_runas_user),
             terminal_max_sessions_per_user: env_usize(
                 "NOVA_TERMINAL_MAX_SESSIONS_PER_USER",
                 d.terminal_max_sessions_per_user,

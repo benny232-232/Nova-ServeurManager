@@ -83,6 +83,11 @@ function shellBaseName(shellPath: string): string {
   return parts[parts.length - 1] || shellPath || 'shell';
 }
 
+function shellLabel(info: ShellsResponse | null, shellPath: string): string {
+  const found = info?.shells.find((shell) => shell.path === shellPath);
+  return found?.name || shellBaseName(shellPath);
+}
+
 function nextTitle(base: string, existing: Array<{ title: string }>): string {
   const used = new Set(existing.map((tab) => tab.title));
   if (!used.has(base)) return base;
@@ -211,7 +216,7 @@ export default function TerminalPage() {
         method: 'POST',
         json: { shell: target, cols, rows },
       });
-      const base = shellBaseName(meta.shell);
+      const base = shellLabel(info, meta.shell);
       setTabs((prev) => [
         ...prev,
         { id: meta.id, shell: meta.shell, title: nextTitle(base, prev), status: 'connecting', createdAt: meta.created_at },
@@ -247,7 +252,7 @@ export default function TerminalPage() {
           restored.push({
             id: session.id,
             shell: session.shell,
-            title: nextTitle(shellBaseName(session.shell), restored),
+            title: nextTitle(shellLabel(info, session.shell), restored),
             status: 'connecting',
             createdAt: session.created_at,
           });

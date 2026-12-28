@@ -310,6 +310,22 @@ fn resolve_cwd(settings: &Settings) -> String {
     "/".into()
 }
 
+/// Nom lisible du shell dans l'interface : compte Fedora, compte nova, ou nom du binaire.
+fn shell_label(path: &str, settings: &Settings) -> String {
+    let name = Path::new(path)
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_else(|| path.to_string());
+    match name.as_str() {
+        "nova-terminal-shell" => {
+            let runas = settings.terminal_runas_user.trim();
+            if runas.is_empty() { name } else { runas.to_string() }
+        }
+        "nova-terminal-shell-nova" => "nova".to_string(),
+        _ => name,
+    }
+}
+
 fn is_executable(path: &Path) -> bool {
     use std::ffi::CString;
     use std::os::unix::ffi::OsStrExt;
@@ -417,10 +433,7 @@ impl TerminalManager {
         for path in settings.terminal_shells() {
             let p = Path::new(&path);
             if p.is_file() && is_executable(p) {
-                let name = p
-                    .file_name()
-                    .map(|n| n.to_string_lossy().to_string())
-                    .unwrap_or_else(|| path.clone());
+                let name = shell_label(&path, settings);
                 shells.push(json!({ "path": path, "name": name }));
             }
         }
@@ -505,7 +518,7 @@ impl TerminalManager {
             .file_name()
             .and_then(|n| n.to_str())
             .unwrap_or("");
-        if shell_name != "nova-terminal-shell" {
+        if shell_name != "nova-terminal-shell" && shell_name != "nova-terminal-shell-nova" {
             cmd.arg(if is_login_shell(&shell_path) { "-l" } else { "-i" });
         }
         cmd.cwd(cwd.as_str());

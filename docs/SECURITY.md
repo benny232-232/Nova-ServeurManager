@@ -98,7 +98,7 @@ Le dossier Discord n'est **jamais** dans `NOVA_FILE_ROOTS_RAW` : l'utilisateur `
 - Shell limité à la liste blanche `NOVA_TERMINAL_SHELLS_RAW` et vérifié exécutable.
 - WebSocket authentifié (cookie de session), origines vérifiées, nombre de sessions limité par utilisateur (`NOVA_TERMINAL_MAX_SESSIONS_PER_USER`), expiration d'inactivité (`NOVA_TERMINAL_IDLE_TIMEOUT_MINUTES`).
 - Le terminal est isolé de l'interface : il ne peut pas élever ses privilèges (sauf via les helpers autorisés par sudoers).
-- Avec `--terminal-runas <utilisateur>`, le shell est lancé par le lanceur `/usr/local/sbin/nova-terminal-shell` (`sudo -n -H -u <utilisateur> /bin/bash -il`, règle sudoers limitée). `-il` charge `/etc/profile` et `~/.bash_profile` de cet utilisateur : même invite, alias et PATH que dans un terminal ouvert sur la machine. Le terminal a alors les droits de cet utilisateur Fedora, pas ceux de `nova` : à réserver à un utilisateur de confiance, et `NOVA_TERMINAL_CWD` doit pointer sur son home.
+- Avec `--terminal-runas <utilisateur>`, la liste des shells propose deux entrées : `<utilisateur>` (lanceur `/usr/local/sbin/nova-terminal-shell`, `sudo -n -H -u <utilisateur> /bin/bash -il`) et `nova` (lanceur `/usr/local/sbin/nova-terminal-shell-nova`, `/bin/bash -il` sans sudo). Le shell est lancé par le lanceur `/usr/local/sbin/nova-terminal-shell` (`sudo -n -H -u <utilisateur> /bin/bash -il`, règle sudoers limitée). `-il` charge `/etc/profile` et `~/.bash_profile` de cet utilisateur : même invite, alias et PATH que dans un terminal ouvert sur la machine. Le terminal a alors les droits de cet utilisateur Fedora, pas ceux de `nova` : à réserver à un utilisateur de confiance, et `NOVA_TERMINAL_CWD` doit pointer sur son home.
 
 ---
 
