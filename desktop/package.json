@@ -1,7 +1,7 @@
 {
   "name": "nova-desktop",
   "productName": "NOVA Server Manager",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Application Windows NOVA Server Manager (Electron)",
   "main": "electron/main.js",
   "author": "NOVA Server Manager",
@@ -48,7 +48,9 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "icon": "assets/icon.ico",
@@ -58,11 +60,15 @@
       "target": [
         {
           "target": "AppImage",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         },
         {
           "target": "deb",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "category": "Utility",

@@ -23,7 +23,7 @@ npm install
 npm run dist:win
 ```
 
-Résultat : `desktop\release\NOVA-Server-Manager-Setup-1.0.0.exe` (installateur NSIS x64).
+Résultat : `desktop\release\NOVA-Server-Manager-Setup-1.1.0.exe` (installateur NSIS x64).
 
 > Raccourci sans droits administrateur : double-cliquez sur **`construire-installateur.bat`** à la racine de `nova`. Il utilise le Node.js 20 portable installé par `installer-nova.bat` (`%LOCALAPPDATA%\NOVA\node20`), exécute `npm install` si besoin puis `npm run dist:win`, et affiche le chemin de l'installateur. La première construction télécharge Electron et NSIS dans `%LOCALAPPDATA%` (connexion Internet requise).
 
