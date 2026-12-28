@@ -625,9 +625,11 @@ done
 if [[ -n "$TERMINAL_RUNAS_USER" ]]; then
   cat > "$TERMINAL_SHELL_WRAPPER" <<EOF
 #!/usr/bin/env bash
-# Lanceur du terminal NOVA : ouvre un shell interactif sous l'utilisateur Fedora prévu.
+# Lanceur du terminal NOVA : ouvre un shell de connexion interactif sous l'utilisateur Fedora prévu.
+# -il charge /etc/profile et ~/.bash_profile de cet utilisateur : même invite, alias et PATH
+# que dans un terminal ouvert sur la machine. Les options reçues sont ignorées (fixées ici).
 set -euo pipefail
-exec /usr/bin/sudo -n -H -u '$TERMINAL_RUNAS_USER' /bin/bash -i
+exec /usr/bin/sudo -n -H -u '$TERMINAL_RUNAS_USER' /bin/bash -il
 EOF
   chown root:root "$TERMINAL_SHELL_WRAPPER"
   chmod 0755 "$TERMINAL_SHELL_WRAPPER"
@@ -655,9 +657,9 @@ nova ALL=(root) NOPASSWD: /usr/bin/tailscale status --json
 nova ALL=(root) NOPASSWD: /usr/bin/tailscale status
 EOF
 # Option --terminal-runas : autorise le service à ouvrir un shell sous CET utilisateur
-# uniquement (aucun shell root, commande fixée à /bin/bash -i).
+# uniquement (aucun shell root, commande fixée à /bin/bash -il).
 if [[ -n "$TERMINAL_RUNAS_USER" ]]; then
-  printf '%s\n' "$SERVICE_USER ALL=($TERMINAL_RUNAS_USER) NOPASSWD: /bin/bash -i" >> "$SUDOERS_TMP"
+  printf '%s\n' "$SERVICE_USER ALL=($TERMINAL_RUNAS_USER) NOPASSWD: /bin/bash -il" >> "$SUDOERS_TMP"
 fi
 if visudo -cf "$SUDOERS_TMP" >/dev/null 2>&1; then
   install -o root -g root -m 0440 "$SUDOERS_TMP" "$SUDOERS_FILE"

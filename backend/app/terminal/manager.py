@@ -82,11 +82,17 @@ def _system_locale() -> str:
 
 # Shells qui acceptent -l (shell de connexion : /etc/profile, ~/.bash_profile, ~/.bashrc).
 _LOGIN_SHELLS = {"bash", "sh", "zsh", "fish", "ksh", "dash", "mksh", "tcsh"}
+# Lanceur sudo qui ouvre le shell sous un compte Linux choisi (install.sh --terminal-runas).
+_RUNAS_WRAPPER = "nova-terminal-shell"
 
 
 def _shell_argv(shell: str) -> list[str]:
     """Comme un terminal ouvert sur la machine : shell de connexion interactif."""
-    if Path(shell).name in _LOGIN_SHELLS:
+    name = Path(shell).name
+    if name == _RUNAS_WRAPPER:
+        # Lanceur installé par install.sh (--terminal-runas) : il fixe lui-même -il.
+        return [shell]
+    if name in _LOGIN_SHELLS:
         return [shell, "-l"]
     return [shell, "-i"]
 

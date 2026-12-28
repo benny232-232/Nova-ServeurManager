@@ -64,7 +64,7 @@ nova ALL=(root) NOPASSWD: /usr/bin/firewall-cmd --list-all
 nova ALL=(root) NOPASSWD: /usr/bin/tailscale status --json
 nova ALL=(root) NOPASSWD: /usr/bin/tailscale status
 # Uniquement avec --terminal-runas <utilisateur> :
-nova ALL=(nova-admin) NOPASSWD: /bin/bash -i
+nova ALL=(nova-admin) NOPASSWD: /bin/bash -il
 ```
 
 La dernière règle n'est écrite que si `install.sh --terminal-runas <utilisateur>` est demandé. Elle permet au service d'ouvrir un shell interactif sous l'utilisateur cible : tout compte NOVA qui possède `terminal.use` obtient alors **les droits de cet utilisateur** (fichiers, `sudo` si l'utilisateur est dans `wheel`). Sans l'option, la règle est absente et le terminal reste sous `nova`.
@@ -92,12 +92,12 @@ Le dossier Discord n'est **jamais** dans `NOVA_FILE_ROOTS_RAW` : l'utilisateur `
 ## 5. Terminal PTY
 
 - Réservé aux détenteurs de `terminal.use` (operator/admin).
-- PTY réel (`os.openpty` + `subprocess.Popen([shell, "-i"])`) exécuté sous l'utilisateur `nova` — **jamais root**.
+- PTY réel (`os.openpty` + `subprocess.Popen([shell, "-l"])`) exécuté sous l'utilisateur `nova` — **jamais root**. `-l` charge le profil de connexion, comme un terminal du bureau.
 - Environnement nettoyé : toutes les variables `NOVA_*` (clé de signature, mots de passe) sont supprimées ; `HOME`, `TERM`, `LANG`, `PATH` contrôlés.
 - Shell limité à la liste blanche `NOVA_TERMINAL_SHELLS_RAW` et vérifié exécutable.
 - WebSocket authentifié (cookie de session), origines vérifiées, nombre de sessions limité par utilisateur (`NOVA_TERMINAL_MAX_SESSIONS_PER_USER`), expiration d'inactivité (`NOVA_TERMINAL_IDLE_TIMEOUT_MINUTES`).
 - Le terminal est isolé de l'interface : il ne peut pas élever ses privilèges (sauf via les helpers autorisés par sudoers).
-- Avec `--terminal-runas <utilisateur>`, le shell est lancé par le lanceur `/usr/local/sbin/nova-terminal-shell` (`sudo -n -H -u <utilisateur> /bin/bash -i`, règle sudoers limitée). Le terminal a alors les droits de cet utilisateur Fedora, pas ceux de `nova` : à réserver à un utilisateur de confiance, et `NOVA_TERMINAL_CWD` doit pointer sur son home.
+- Avec `--terminal-runas <utilisateur>`, le shell est lancé par le lanceur `/usr/local/sbin/nova-terminal-shell` (`sudo -n -H -u <utilisateur> /bin/bash -il`, règle sudoers limitée). `-il` charge `/etc/profile` et `~/.bash_profile` de cet utilisateur : même invite, alias et PATH que dans un terminal ouvert sur la machine. Le terminal a alors les droits de cet utilisateur Fedora, pas ceux de `nova` : à réserver à un utilisateur de confiance, et `NOVA_TERMINAL_CWD` doit pointer sur son home.
 
 ---
 

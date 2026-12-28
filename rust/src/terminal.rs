@@ -500,7 +500,14 @@ impl TerminalManager {
 
         let mut cmd = CommandBuilder::new(&shell_path);
         // Comme un terminal ouvert sur la machine : shell de connexion interactif.
-        cmd.arg(if is_login_shell(&shell_path) { "-l" } else { "-i" });
+        // Le lanceur installé par install.sh (--terminal-runas) fixe lui-même -il.
+        let shell_name = Path::new(&shell_path)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("");
+        if shell_name != "nova-terminal-shell" {
+            cmd.arg(if is_login_shell(&shell_path) { "-l" } else { "-i" });
+        }
         cmd.cwd(cwd.as_str());
         cmd.env_clear();
         for (key, value) in &env {
