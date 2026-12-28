@@ -53,6 +53,7 @@ L'utilisateur ne peut ni se supprimer lui-même, ni retirer le dernier administr
 `/etc/sudoers.d/nova` (validé par `visudo -cf`, mode `0440`) autorise uniquement :
 
 ```
+Defaults:nova !requiretty, env_reset, lecture=never
 nova ALL=(root) NOPASSWD: /usr/local/sbin/nova-ctl
 nova ALL=(root) NOPASSWD: /usr/local/sbin/nova-power
 nova ALL=(root) NOPASSWD: /usr/local/sbin/nova-dnf

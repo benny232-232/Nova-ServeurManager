@@ -642,6 +642,8 @@ cat > "$SUDOERS_TMP" <<'EOF'
 # Aucun accès shell root. Chaque helper valide ses arguments et ses allowlists.
 Defaults:nova !requiretty
 Defaults:nova env_reset
+# Aucune « leçon » sudo dans le terminal de l'application.
+Defaults:nova lecture=never
 Defaults:nova secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
 nova ALL=(root) NOPASSWD: /usr/local/sbin/nova-ctl
@@ -744,6 +746,23 @@ if [[ -n "$TERMINAL_RUNAS_USER" && -n "$RUNAS_HOME" ]]; then
     echo "Traversée accordée à '$SERVICE_USER' sur $RUNAS_HOME (terminal --terminal-runas=$TERMINAL_RUNAS_USER)."
   else
     warn "setfacl indisponible : accordez manuellement \"u:$SERVICE_USER:--x\" sur $RUNAS_HOME."
+  fi
+
+  # Contrôle réel : le compte du service ouvre bien /bin/bash -il sous l'utilisateur cible.
+  step "Contrôle du terminal (--terminal-runas=$TERMINAL_RUNAS_USER)"
+  if [[ ! -x "$TERMINAL_SHELL_WRAPPER" ]]; then
+    warn "Lanceur du terminal absent ou non exécutable : $TERMINAL_SHELL_WRAPPER"
+  else
+    TERM_MARKER="NOVA_TERMINAL_OK_$TERMINAL_RUNAS_USER"
+    TERM_CHECK_OUT="$(printf 'echo %s\nexit\n' "$TERM_MARKER" | timeout 30 runuser -u "$SERVICE_USER" -- "$TERMINAL_SHELL_WRAPPER" 2>&1 || true)"
+    if grep -qx "$TERM_MARKER" <<<"$TERM_CHECK_OUT"; then
+      echo "Contrôle réussi : '$SERVICE_USER' ouvre /bin/bash -il sous '$TERMINAL_RUNAS_USER'."
+    else
+      warn "Contrôle du terminal en échec : '$SERVICE_USER' n'a pas pu ouvrir /bin/bash -il sous '$TERMINAL_RUNAS_USER'."
+      echo "  Sortie obtenue : ${TERM_CHECK_OUT:-<vide>}" >&2
+      echo "  Vérifiez la règle : sudo -l -U $SERVICE_USER  (attendu : $SERVICE_USER ALL=($TERMINAL_RUNAS_USER) NOPASSWD: /bin/bash -il)" >&2
+      echo "  Vérifiez aussi : visudo -c et sudo -n -u $TERMINAL_RUNAS_USER /bin/bash -il" >&2
+    fi
   fi
 fi
 
