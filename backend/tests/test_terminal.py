@@ -97,11 +97,13 @@ def test_terminal_history_and_shell_env_are_clean(operator, settings):
     session_id = created.json()["id"]
     # Les secrets NOVA ne doivent pas fuiter dans l'environnement du shell.
     with operator.websocket_connect(f"/api/ws/terminal/{session_id}") as ws:
-        ws.send_text(json.dumps({"type": "input", "data": "env | grep -c '^NOVA_' || true; printf 'CLEAN_%s\\n' DONE\n"}))
-        output = _receive_until(ws, "CLEAN_DONE")
-        # La sortie contient "0" (aucune variable NOVA_) — hors écho de la commande elle-même.
-        lines = [line.strip() for line in output.replace("\r", "\n").split("\n") if line.strip()]
-        assert "0" in lines
+        # Marqueur sur la même ligne que le compteur : l'invite du shell de connexion
+        # peut émettre des séquences d'échappement avant la sortie des commandes.
+        command = "printf 'CLEAN_%s_END\\n' \"$(env | grep -c '^NOVA_' || true)\"\n"
+        ws.send_text(json.dumps({"type": "input", "data": command}))
+        output = _receive_until(ws, "CLEAN_0_END")
+        # Le compteur vaut 0 : aucune variable NOVA_ dans l'environnement du shell.
+        assert "CLEAN_0_END" in output
     assert operator.delete(f"/api/terminal/sessions/{session_id}").status_code == 200
 
 
